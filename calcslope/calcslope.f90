@@ -69,6 +69,7 @@ integer :: n
 integer :: xlen
 integer :: ylen
 integer :: l
+integer :: c
 integer :: counting = 0
 
 real(sp), dimension(8) :: dz
@@ -159,18 +160,20 @@ idx(7,:) = [-1, 1]    ! northwest
 idx(8,:) = [ 0, 1]    ! north
 
 ! ---
+! get command line arguments and open log file
+
+call getarg(1,infile)
+call getarg(2,coordstring)
+call getarg(3,outfile)
 
 open(99,file='highslope.log',status='unknown')
 
-! define an input neighborhood that is n9 around the 0.5 degree block of interest
-
-call getarg(1,coordstring)
+! ---
+! parse the coordinate string
 
 call parsecoords(coordstring,id)
 
 ! ---
-
-call getarg(2,infile)
 
 ncstat = nf90_open(infile,nf90_nowrite,ifid)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
@@ -297,8 +300,6 @@ write(0,*)'range flowacc: ',range_flowacc
 
 ! ---
 ! generate output file
-
-call getarg(3,outfile)
 
 call genoutfile(outfile,id,cs,ofid)
 
@@ -582,7 +583,11 @@ do j = 1,nblky
 
         Ad8 = 45. * real(dir(1))
 
-        if (all(nbr)) then
+        if (all(nbr) .and. .not.all(elev == elev(1))) then
+        
+!           do c = 1,8
+!             write(0,*)c,elev(c),dist(c)
+!           end do
 
           ! all neighbor gridcells are present so we can calculate finite differences
 
@@ -593,38 +598,48 @@ do j = 1,nblky
 
           ddz = [dzdxc,dzdyc,dzdxd,dzdyd]
 
-          ! 1st method: Curvature parameters from Evan's method (Florinsky, 1988) http://citeseerx.ist.psu.edu/viewdoc/download?doi=10.1.1.86.9066&rep=rep1&type=pdf
+          ! 1st method: Curvature parameters from Evan's method (Florinsky, 1988) 
+          ! http://citeseerx.ist.psu.edu/viewdoc/download?doi=10.1.1.86.9066&rep=rep1&type=pdf
 
           w_dis = sum(dist) / 8. ! Average cell length to calculate parameters: rc, tc, sc, pc, qc
+          
+!           write(0,*)'w_dis',w_dis
 
-          rc = (elev(7) + elev(1) + elev(6) + elev(2) + elev(5) + elev(3) - 2. * (elev(7) + elev(7) + dem(x0,y0))) / (3. * (w_dis ** 2))
-          tc = (elev(7) + elev(8) + elev(1) + elev(5) + elev(4) + elev(3) - 2. * (elev(6) + elev(2) + dem(x0,y0))) / (3. * (w_dis ** 2))
-          sc = (elev(1) + elev(5) - elev(7) - elev(3)) / (4. * (w_dis ** 2))
+          rc = (elev(7) + elev(1) + elev(6) + elev(2) + elev(5) + elev(3) - 2. * (elev(7) + elev(7) + dem(x0,y0))) / (3. * (w_dis**2))
+          tc = (elev(7) + elev(8) + elev(1) + elev(5) + elev(4) + elev(3) - 2. * (elev(6) + elev(2) + dem(x0,y0))) / (3. * (w_dis**2))
+          sc = (elev(1) + elev(5) - elev(7) - elev(3)) / (4. * (w_dis**2))
           pc = (elev(1) + elev(2) + elev(3) - elev(7) - elev(6) - elev(5)) / (6. * w_dis)
           qc = (elev(7) + elev(8) + elev(1) - elev(5) - elev(4) - elev(3)) / (6. * w_dis)
 
           ! Formulea for for profile and plan of curvature
           ! Hengi & Reuter (2009) Geomorphmetry: Concepts, Software and Applications (P.151)
 
-          curvature_profile(x0,y0) = -((pc ** 2) * rc + 2 * pc * qc * rc * sc + (qc ** 2) * tc) / (((pc ** 2) + (qc ** 2)) * ((1 + (pc ** 2) + (qc ** 2)) ** 1.5))
-          curvature_plan(x0,y0) = -((qc ** 2) * rc - 2 * pc * qc * sc + (pc ** 2) * tc) / (((1 + (pc ** 2) + (qc ** 2)) ** 1.5))
-          curvature_tangent(x0,y0) = -((qc ** 2) * rc - 2 * pc * qc * sc + (pc ** 2) * tc) / (((pc ** 2) + (qc ** 2)) * ((1 + (pc ** 2) + (qc ** 2)) ** 0.5))
+!           if (rc == 0.) then
+            write(0,*)elev
+            write(0,*)'pc, rc',rc,tc,sc,pc,qc
+!           end if
+            
+
+          curvature_profile(x0,y0) = -((pc**2) * rc + 2 * pc * qc * rc * sc + (qc**2) * tc) / (((pc**2) + (qc**2)) * ((1 + (pc**2) + (qc**2))**1.5))
+          curvature_plan(x0,y0) = -((qc**2) * rc - 2 * pc * qc * sc + (pc**2) * tc) / (((1 + (pc**2) + (qc**2))**1.5))
+          curvature_tangent(x0,y0) = -((qc**2) * rc - 2 * pc * qc * sc + (pc**2) * tc) / (((pc**2) + (qc**2)) * ((1 + (pc**2) + (qc**2))**0.5))
 
           ! Convert to radian per 100m
-          curvature_profile(x0,y0) = curvature_profile(x0,y0) * 100.
-          curvature_plan(x0,y0) = curvature_plan(x0,y0) * 100.
-          curvature_tangent(x0,y0) = curvature_tangent(x0,y0) * 100.
+
+          curvature_profile(x0,y0) = 100. * curvature_profile(x0,y0)
+          curvature_plan(x0,y0)    = 100. * curvature_plan(x0,y0)
+          curvature_tangent(x0,y0) = 100. * curvature_tangent(x0,y0)
 
           ! ---
 
           ! 2nd method: curvature from second derivative calculations from Wilson & Gallant (not working)
 
           ! second derivatives for curvature calculations
-          ! d2zdx2 = real((elev(2) - 2. * elev(9) + elev(6)) / (((dist(2) + dist(6)) / 2.) ** 2))
-          ! d2zdy2 = real((elev(8) - 2. * elev(9) + elev(4)) / (((dist(8) + dist(4)) / 2.) ** 2))
-          ! d2zdxdy = real((elev(1) + elev(5) - elev(7) - elev(3)) / ((((dist(2) + dist(4) + dist(6) + dist(8)) / 4.) ** 2) * 4.))
+          ! d2zdx2 = real((elev(2) - 2. * elev(9) + elev(6)) / (((dist(2) + dist(6)) / 2.)**2))
+          ! d2zdy2 = real((elev(8) - 2. * elev(9) + elev(4)) / (((dist(8) + dist(4)) / 2.)**2))
+          ! d2zdxdy = real((elev(1) + elev(5) - elev(7) - elev(3)) / ((((dist(2) + dist(4) + dist(6) + dist(8)) / 4.)**2) * 4.))
 
-          ! p = (dzdxc ** 2) + (dzdyc ** 2)       ! TAPES-G formulea from Wilson & Gallant p.57
+          ! p = (dzdxc**2) + (dzdyc**2)       ! TAPES-G formulea from Wilson & Gallant p.57
           ! q = p + 1._dp
 
           ! Convert to radian per 100m
@@ -632,10 +647,10 @@ do j = 1,nblky
           ! curvature_plan(x0,y0) = curvature_tangent(x0,y0) * 100.
 
 
-          ! curvature_profile(x0,y0) = ((d2zdx2 * (dzdxc ** 2)) + (2. * d2zdxdy * dzdxc * dzdyc) + (d2zdy2 * (dzdyc ** 2))) / (p * (q ** 1.5)) ! Profile curvature
-          ! curvature_plan(x0,y0) = ((d2zdx2 * (dzdyc ** 2)) - (2. * d2zdxdy * dzdxc * dzdyc) + (d2zdy2 * (dzdxc ** 2))) / (p ** 1.5) ! Plan curvature
-          ! curvature_tangent(x0,y0) = ((d2zdx2 * (dzdyc ** 2)) - (2. * d2zdxdy * dzdxc * dzdyc) + (d2zdy2 * (dzdxc ** 2))) / (p * (q ** 0.5)) ! Tangent curvature
-          ! curvature_total(x0,y0) = ((d2zdx2 ** 2) + (2. * (d2zdxdy ** 2)) + (d2zdy2 ** 2)) ! Formula for total curvature Wilson & Gallant p.57
+          ! curvature_profile(x0,y0) = ((d2zdx2 * (dzdxc**2)) + (2. * d2zdxdy * dzdxc * dzdyc) + (d2zdy2 * (dzdyc**2))) / (p * (q**1.5)) ! Profile curvature
+          ! curvature_plan(x0,y0) = ((d2zdx2 * (dzdyc**2)) - (2. * d2zdxdy * dzdxc * dzdyc) + (d2zdy2 * (dzdxc**2))) / (p**1.5) ! Plan curvature
+          ! curvature_tangent(x0,y0) = ((d2zdx2 * (dzdyc**2)) - (2. * d2zdxdy * dzdxc * dzdyc) + (d2zdy2 * (dzdxc**2))) / (p * (q**0.5)) ! Tangent curvature
+          ! curvature_total(x0,y0) = ((d2zdx2**2) + (2. * (d2zdxdy**2)) + (d2zdy2**2)) ! Formula for total curvature Wilson & Gallant p.57
 
           ! --
 
