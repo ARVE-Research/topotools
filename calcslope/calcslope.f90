@@ -6,11 +6,11 @@ program calcslope
 
 ! slopes from a 3" DEM using the method of Song & Shan (Photogrammetric Eng. & Remote Sens., 75(3), 281-290)
 
-use parametersmod, only : i4,sp,dp,d2r
+use parametersmod, only : i4,sp,dp,d2r => pir_sp
 use netcdfmod,     only : ncstat,handle_err
 use distmod,       only : sphdist
 use coordsmod,     only : index,parsecoords
-use utilitiesmod,  only : iminloc,imaxloc
+use utilitiesmod,  only : iminloc,imaxloc,overprint
 use outputmod,     only : genoutfile,putlonlat
 use netcdf
 

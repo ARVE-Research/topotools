@@ -1,13 +1,11 @@
 module statsmod
 
-use parametersmod, only : i2,i4,sp,dp,d2r,r2d,missing_sp
-
 implicit none
 
-!module to calculate median and standard deviation of an input vector
+! module to calculate median and standard deviation of an input vector
 
-!----------------------------------------------------------------------------------------
-!interfaces for overloaded functions
+! ----------------------------------------------------------------------------------------
+! interfaces for overloaded functions
 
 interface median
 
@@ -15,7 +13,7 @@ interface median
 
 end interface median
 
-!--
+! --
 
 interface stdev
 
@@ -23,45 +21,50 @@ interface stdev
 
 end interface stdev
 
-!----------------------------------------------------------------------------------------
+! ----------------------------------------------------------------------------------------
 
 contains
 
-!-----------
+! -----------
 
-integer(i2) function median_i2(vals)
+function median_i2(vals)
+
+  use parametersmod, only : i2
 
   implicit none
 
   integer(i2), dimension(:) :: vals
+  integer(i2) :: median_i2
 
-  !--
+  ! --
 
   median_i2 = nint(median_sp(real(vals)))
 
 end function median_i2
 
-!-----------
+! -----------
 
-real(sp) function median_sp(vals)
+function median_sp(vals)
 
-  use sortmod, only : sort
+  use parametersmod, only : i4,sp
+  use sortmod,       only : sort
 
   implicit none
 
-  real(sp), dimension(:) :: vals
+  real(sp), dimension(:)  :: vals
+  real(sp) :: median_sp
 
   integer(i4) :: n
   integer(i4) :: i
 
-  !--
+  ! --
 
   n = size(vals)
   i = 1 + n / 2
 
   call sort(vals)
 
-  if (mod(n,2) == 1) then !there are a odd number of values
+  if (mod(n,2) == 1) then ! there are a odd number of values
 
     median_sp = vals(i)
 
@@ -73,34 +76,40 @@ real(sp) function median_sp(vals)
 
 end function median_sp
 
-!-----------
+! -----------
 
-integer(i2) function stdev_i2(vals)
+function stdev_i2(vals)
+
+  use parametersmod, only : i2,sp
 
   implicit none
 
-  integer(i2), dimension(:), intent(in) :: vals
+  integer(i2), dimension(:), intent(in)  :: vals
+  integer(i2) :: stdev_i2
 
-  !--
+  ! --
 
   stdev_i2 = nint(stdev_sp(real(vals)))
 
 end function stdev_i2
 
-!-----------
+! -----------
 
-real(sp) function stdev_sp(vals)
+function stdev_sp(vals)
+
+  use parametersmod, only : i4,sp
 
   implicit none
 
-  real(sp), dimension(:), intent(in) :: vals
+  real(sp), dimension(:), intent(in)  :: vals
+  real(sp) :: stdev_sp
 
   integer(i4) :: n
 
   real(sp) :: rn
   real(sp) :: mean
 
-  !--
+  ! --
 
   n = size(vals)
 
@@ -112,15 +121,18 @@ real(sp) function stdev_sp(vals)
 
 end function stdev_sp
 
-!-----------
+! -----------
 
-real(sp) function circle_mean(vals)
+function circle_mean(vals)
 
-  !Reference: (Wikipedia) Mean of circular quantities
+  ! Reference: (Wikipedia) Mean of circular quantities
+
+  use parametersmod, only : i4,sp,missing_sp,d2r => pir_sp
 
   implicit none
 
-  real(sp), dimension(:), intent(in) :: vals
+  real(sp), dimension(:), intent(in)  :: vals
+  real(sp) :: circle_mean
 
   integer(i4) :: n
 
@@ -133,9 +145,9 @@ real(sp) function circle_mean(vals)
 
   cos_sum = sum(cos(vals * d2r))
 
-  !---
+  ! ---
 
-  if (sin_sum == 0. .and. cos_sum == 0.) then ! all vectors cancalled out, atan2(0,0) is undefined
+  if (sin_sum == 0. .and. cos_sum == 0.) then !  all vectors cancalled out, atan2(0,0) is undefined
 
     circle_mean = missing_sp
 
@@ -143,33 +155,37 @@ real(sp) function circle_mean(vals)
 
     circle_mean = atan2((sin_sum/n), (cos_sum/n))
 
-    circle_mean = circle_mean * r2d
+    circle_mean = circle_mean / d2r
 
-    !---
+    ! ---
 
     if (circle_mean < 0.) then
 
-      circle_mean = circle_mean + 360. !Convert from atan2 to degrees north
+      circle_mean = circle_mean + 360. ! Convert from atan2 to degrees north
 
     end if
 
-    !---
+    ! ---
 
   end if
 
-  !circle_mean = max(circle_mean, 0.) !Correct for rounding error
+  ! circle_mean = max(circle_mean, 0.) ! Correct for rounding error
 
 end function circle_mean
 
-!-----------
+! -----------
 
-real(sp) function circle_stdev(vals)
+function circle_stdev(vals)
 
-  ! Reference: (Wikipedia) Directional statistics & wrapped normal distribution; https://ncss-wpengine.netdna-ssl.com/wp-content/themes/ncss/pdf/Procedures/NCSS/Circular_Data_Analysis.pdf
-
+  !  Reference: (Wikipedia) Directional statistics & wrapped normal distribution; 
+  !  https://ncss-wpengine.netdna-ssl.com/wp-content/themes/ncss/pdf/Procedures/NCSS/Circular_Data_Analysis.pdf
+  
+  use parametersmod, only : i4,sp,missing_sp,d2r => pir_sp
+  
   implicit none
 
-  real(sp), dimension(:), intent(in) :: vals
+  real(sp), dimension(:), intent(in)  :: vals
+  real(sp) :: circle_stdev
 
   integer(i4) :: n
   real(sp) :: r
@@ -185,7 +201,7 @@ real(sp) function circle_stdev(vals)
 
   r = sqrt((sin_sum ** 2) + (cos_sum ** 2))
 
-  !---
+  ! ---
 
   if (r == 0.) then
 
@@ -195,9 +211,9 @@ real(sp) function circle_stdev(vals)
 
     r = -2. * log(r / real(n))
 
-    r = max(r, 0.) !Correct for rounding error
+    r = max(r, 0.) ! Correct for rounding error
 
-    r = sqrt(r) * r2d
+    r = sqrt(r) / d2r
 
     circle_stdev = r
 
@@ -205,6 +221,6 @@ real(sp) function circle_stdev(vals)
 
 end function circle_stdev
 
-!-----------
+! -----------
 
 end module statsmod

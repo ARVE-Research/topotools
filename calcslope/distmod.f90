@@ -2,7 +2,7 @@ module distmod
 
 !calculate the distance between two points in space, vector and scalar versions
 
-use parametersmod, only : sp,dp,pi,d2r
+use parametersmod, only : sp,dp
 
 implicit none
 
@@ -28,7 +28,7 @@ function sphdist_scalar(p0,p1)
 
 !scalar version
 
-use parametersmod
+use parametersmod, only : dp,d2r => pir_dp
 
 implicit none
 
@@ -83,7 +83,7 @@ function sphdist_vector(p0,p1)
 
 !this version operates on a vector
 
-use parametersmod
+use parametersmod, only : dp,d2r => pir_dp
 
 implicit none
 
@@ -135,7 +135,7 @@ real(sp) function cardist(p0,p1)
 
 !cartesian distance calculation
 
-use parametersmod
+use parametersmod, only : dp
 
 implicit none
 
@@ -154,7 +154,7 @@ real(sp) function area(lat,gridres)
 
 !this function returns the size of a regular grid cell in square meters.
 
-use parametersmod
+use parametersmod, only : sp,dp,d2r => pir_dp
 
 implicit none
 
@@ -177,14 +177,14 @@ real(dp) :: cellarea
 lonres = gridres(1)
 latres = gridres(2)
 
-elevation = d2r * (lat + 0.5d0 * latres)
+elevation = d2r * (lat + 0.5_dp * latres)
 
 deltalon = d2r * lonres
 deltalat = d2r * latres
 
-cellarea = 2.d0 * earthrad**2 * deltalon * cos(elevation) * sin(0.5d0 * deltalat)
+cellarea = 2._dp * earthrad**2 * deltalon * cos(elevation) * sin(0.5_dp * deltalat)
 
-area = cellarea * 1.e6
+area = real(cellarea,sp) * 1.e6
 
 end function area
 

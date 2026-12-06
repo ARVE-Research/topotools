@@ -1,16 +1,16 @@
 bin_PROGRAMS = topostats
 
 topostats_SOURCES = \
-  parametersmod.o   \
-  netcdfmod.o       \
-  sortmod.o         \
-  utilitiesmod.o    \
-  statsmod.o        \
-  calcstatsmod.o    \
-  coordsmod.o       \
-  outputmod.o       \
-  calcfracmod.o     \
-  topostats.o
+  parametersmod.f90 \
+  netcdfmod.f90     \
+  sortmod.f90       \
+  utilitiesmod.f90  \
+  statsmod.f90      \
+  calcstatsmod.f90  \
+  coordsmod.f90     \
+  outputmod.f90     \
+  calcfracmod.f90   \
+  topostats.f90
 
 clean-local:
 	rm -r -f *.o *.mod *.dSYM

@@ -1,13 +1,13 @@
 bin_PROGRAMS = calcslope
 
 calcslope_SOURCES = \
-  parametersmod.o   \
-  netcdfmod.o       \
-  utilitiesmod.o    \
-  distmod.o         \
-  coordsmod.o       \
-  outputmod.o       \
-  calcslope.o
+  parametersmod.f90 \
+  netcdfmod.f90     \
+  utilitiesmod.f90  \
+  distmod.f90       \
+  coordsmod.f90     \
+  outputmod.f90     \
+  calcslope.f90
 
 clean-local:
 	rm -r -f *.o *.mod *.dSYM
