@@ -1,6 +1,10 @@
 program calcslope
 
-!calculate slopes from a 3" DEM using the method of Song & Shan (Photogrammetric Eng. & Remote Sens., 75(3), 281-290)
+! calculate a variety of topographic variables using a DEM as input
+! Jed Kaplan and Leo Lai, 2019-2020
+! use Makefile to compile
+
+! slopes from a 3" DEM using the method of Song & Shan (Photogrammetric Eng. & Remote Sens., 75(3), 281-290)
 
 use parametersmod, only : i4,sp,dp,d2r
 use netcdfmod,     only : ncstat,handle_err
@@ -142,7 +146,7 @@ real(sp) :: lnpixlen
 
 integer :: flowdir
 
-!--------
+! --------
 ! neighbor node numbering convention used in Wilson and Gallant (Terrain Analysis, 2000) and in other papers
 
 idx(1,:) = [ 1, 1]    ! northeast
@@ -154,24 +158,24 @@ idx(6,:) = [-1, 0]    ! west
 idx(7,:) = [-1, 1]    ! northwest
 idx(8,:) = [ 0, 1]    ! north
 
-!---
+! ---
 
 open(99,file='highslope.log',status='unknown')
 
-!define an input neighborhood that is n9 around the 0.5 degree block of interest
+! define an input neighborhood that is n9 around the 0.5 degree block of interest
 
 call getarg(1,coordstring)
 
 call parsecoords(coordstring,id)
 
-!---
+! ---
 
 call getarg(2,infile)
 
 ncstat = nf90_open(infile,nf90_nowrite,ifid)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-!---
+! ---
 
 ncstat = nf90_inq_dimid(ifid,'lon',dimid)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
@@ -187,7 +191,7 @@ if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 write(0,*)'infile size: ',xlen,ylen
 
-!---
+! ---
 
 ncstat = nf90_inq_varid(ifid,'lon',xvarid)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
@@ -204,10 +208,10 @@ if (ncstat/=nf90_noerr) call handle_err(ncstat)
 xres = (lonrange(2) - lonrange(1)) / real(xlen)
 yres = (latrange(2) - latrange(1)) / real(ylen)
 
-!write(0,*)xres,yres
+! write(0,*)xres,yres
 
-!---
-!get indices then repurpose lon and lat
+! ---
+! get indices then repurpose lon and lat
 
 allocate(lon(xlen))
 allocate(lat(ylen))
@@ -218,13 +222,13 @@ if (ncstat/=nf90_noerr) call handle_err(ncstat)
 ncstat = nf90_get_var(ifid,yvarid,lat)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-id%startx = iminloc(abs(id%minlon - lon))  !start-x
-id%starty = iminloc(abs(id%minlat - lat))  !start-y
+id%startx = iminloc(abs(id%minlon - lon))  ! start-x
+id%starty = iminloc(abs(id%minlat - lat))  ! start-y
 
-id%endx = iminloc(abs(id%maxlon - lon))    !end-x
-id%endy = iminloc(abs(id%maxlat - lat))    !end-y
+id%endx = iminloc(abs(id%maxlon - lon))    ! end-x
+id%endy = iminloc(abs(id%maxlat - lat))    ! end-y
 
-!adjust the nodes to select if the nearest node automatically selected is outside the area of interest
+! adjust the nodes to select if the nearest node automatically selected is outside the area of interest
 
 if (id%startx /= id%endx) then
 
@@ -240,7 +244,7 @@ if (id%starty /= id%endy) then
 
 end if
 
-id%countx = 1 + id%endx - id%startx  !add one to include the start and end points
+id%countx = 1 + id%endx - id%startx  ! add one to include the start and end points
 id%county = 1 + id%endy - id%starty
 
 write(0,*)'lon range: ',minval(lon),maxval(lon)
@@ -249,7 +253,7 @@ write(0,*)'lat_range: ',minval(lat),maxval(lat)
 write(0,*)'x range: ',id%startx,id%endx,id%countx
 write(0,*)'y range: ',id%starty,id%endy,id%county
 
-!read(*,*)
+! read(*,*)
 
 allocate(all_lon(xlen))
 
@@ -258,7 +262,7 @@ all_lon = lon
 deallocate(lon)
 deallocate(lat)
 
-!---
+! ---
 
 ncstat = nf90_inq_varid(ifid,'elv',zvarid)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
@@ -286,13 +290,13 @@ if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 write(0,*)'range flowacc: ',range_flowacc
 
-!---
+! ---
 
 ! write(0,*)id%startx,id%countx
 ! write(0,*)id%starty,id%county
 
-!---
-!generate output file
+! ---
+! generate output file
 
 call getarg(3,outfile)
 
@@ -326,8 +330,8 @@ ncstat = nf90_inq_varid(ofid,'curvature_tangent',id_curvature_tangent)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 
-!---
-!divide desired job up into blocks depending on the input chunksize
+! ---
+! divide desired job up into blocks depending on the input chunksize
 
 if (mod(id%countx,cs(1)) == 0) then
   nblkx = id%countx / cs(1)
@@ -341,12 +345,12 @@ else
   nblky = id%county / cs(2) + 1
 end if
 
-!write(0,'(i10,a,2i6)')nblkx*nblky,' blocks to calculate ',nblkx,nblky
+! write(0,'(i10,a,2i6)')nblkx*nblky,' blocks to calculate ',nblkx,nblky
 
-!define the computational block size
+! define the computational block size
 
-blklenx = min(id%countx,cs(1))  ! + 2  !buffer one column right and left
-blkleny = min(id%county,cs(2))  ! + 2  !buffer one row above and below
+blklenx = min(id%countx,cs(1))  ! + 2  ! buffer one column right and left
+blkleny = min(id%county,cs(2))  ! + 2  ! buffer one row above and below
 
 if (blkleny > 8) then
   chunk = blkleny / 8
@@ -365,7 +369,7 @@ allocate(curvature_profile(blklenx, blkleny))
 allocate(curvature_plan(blklenx, blkleny))
 allocate(curvature_tangent(blklenx, blkleny))
 
-!l = 0
+! l = 0
 
 do j = 1,nblky
 
@@ -376,57 +380,57 @@ do j = 1,nblky
   write(status_line,'(a,i5,a,i5)')' working on row: ',j,' of ',nblky
   call overprint(trim(status_line))
 
-  !--------------------------------------
+  ! --------------------------------------
   ! get latitude
 
-  if (srty == 1) then  !at bottom edge of global grid
+  if (srty == 1) then  ! at bottom edge of global grid
 
-    !ncstat = nf90_get_var(ifid,yvarid,lat(0),start=[srty+1])
-    !if (ncstat/=nf90_noerr) call handle_err(ncstat)
+    ! ncstat = nf90_get_var(ifid,yvarid,lat(0),start=[srty+1])
+    ! if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
     ncstat = nf90_get_var(ifid,yvarid,lat(1:),start=[srty])
     if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
     call putlonlat(ofid,id_olon,id_olat,all_lon(id%startx:id%endx),lat(1:blkleny),1,srty_o)
 
-    cycle !skip it for now (no Antarctica data anyway)
+    cycle ! skip it for now (no Antarctica data anyway)
 
-  else if (srty + blkleny + 1 > ylen) then  !at top edge of global grid
+  else if (srty + blkleny + 1 > ylen) then  ! at top edge of global grid
 
-    !ncstat = nf90_get_var(ifid,yvarid,lat(blkleny+1),start=[srty-1])
-    !if (ncstat/=nf90_noerr) call handle_err(ncstat)
+    ! ncstat = nf90_get_var(ifid,yvarid,lat(blkleny+1),start=[srty-1])
+    ! if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
     ncstat = nf90_get_var(ifid,yvarid,lat(:blkleny),start=[srty-1])
     if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
     call putlonlat(ofid,id_olon,id_olat,all_lon(id%startx:id%endx),lat(1:blkleny),1,srty_o)
 
-    cycle !skip it for now (no land anyway)
+    cycle ! skip it for now (no land anyway)
 
-  else  !normal situation
+  else  ! normal situation
 
     ncstat = nf90_get_var(ifid,yvarid,lat,start=[srty-1])
     if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
   end if
 
-  !--------------------------------------
+  ! --------------------------------------
   ! get longitude
 
   do i = 1,nblkx
 
     srtx_o = 1 + (i-1) * blklenx
 
-    !l = l + 1
+    ! l = l + 1
 
     srtx = id%startx + (i-1) * blklenx
 
-    !write(status_line,'(a,3i5,4i8)')' working on: ',l,i,j,srtx,xlen,srty,ylen
-    !call overprint(trim(status_line))
+    ! write(status_line,'(a,3i5,4i8)')' working on: ',l,i,j,srtx,xlen,srty,ylen
+    ! call overprint(trim(status_line))
 
-    if (srtx == 1) then  !at left edge of global grid, first column copied from last column in input
+    if (srtx == 1) then  ! at left edge of global grid, first column copied from last column in input
 
-      !write(0,*)'case left edge'
+      ! write(0,*)'case left edge'
 
       ncstat = nf90_get_var(ifid,xvarid,lon(0),start=[xlen])
       if (ncstat/=nf90_noerr) call handle_err(ncstat)
@@ -440,9 +444,9 @@ do j = 1,nblky
       ncstat = nf90_get_var(ifid,zvarid,dem(1:,:),start=[srtx,srty-1],count=[blklenx+1,blkleny+2])
       if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-    else if (srtx + blklenx + 1 > xlen) then  !at right edge of global grid, last column copied from first column in input
+    else if (srtx + blklenx + 1 > xlen) then  ! at right edge of global grid, last column copied from first column in input
 
-      !write(0,*)'case right edge'
+      ! write(0,*)'case right edge'
 
       ncstat = nf90_get_var(ifid,xvarid,lon(blklenx+1),start=[1])
       if (ncstat/=nf90_noerr) call handle_err(ncstat)
@@ -456,7 +460,7 @@ do j = 1,nblky
       ncstat = nf90_get_var(ifid,zvarid,dem(:blklenx,:),start=[srtx-1,srty-1])
       if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-    else  !normal situation
+    else  ! normal situation
 
       ncstat = nf90_get_var(ifid,xvarid,lon,start=[srtx-1])
       if (ncstat/=nf90_noerr) call handle_err(ncstat)
@@ -488,10 +492,10 @@ do j = 1,nblky
     curvature_plan = missing
     curvature_tangent = missing
 
-    !calculate slopes in the block that is in the center of the superblock
+    ! calculate slopes in the block that is in the center of the superblock
 
-    !$OMP PARALLEL DEFAULT(PRIVATE) SHARED(blklenx,blkleny,missing,dem,idx,slope,aspect,flowacc,cti,curvature_profile,curvature_plan,curvature_tangent,lon,lat,chunk)
-    !$OMP DO SCHEDULE(DYNAMIC,chunk)
+    ! $OMP PARALLEL DEFAULT(PRIVATE) SHARED(blklenx,blkleny,missing,dem,idx,slope,aspect,flowacc,cti,curvature_profile,curvature_plan,curvature_tangent,lon,lat,chunk)
+    ! $OMP DO SCHEDULE(DYNAMIC,chunk)
 
     do y0 = 1,blkleny
       do x0 = 1,blklenx
@@ -514,12 +518,12 @@ do j = 1,nblky
 
         end do
 
-!         if (all(nsf)) then  !all cells have the same elevation as center pixel - slope zero
-!
+!         if (all(nsf)) then  ! all cells have the same elevation as center pixel - slope zero
+! 
 !           slope(x0,y0) = 0.
-!
+! 
 !           cycle
-!
+! 
 !         else
 
           do n = 1,8
@@ -533,7 +537,7 @@ do j = 1,nblky
 
               llnbr(n,:) = [lon(x),lat(y)]
 
-              !calculate distance to neighbors
+              ! calculate distance to neighbors
 
               dist(n) = sphdist(ll0,llnbr(n,:)) ! still need to assign dist(n) to avoid pixlen == 0. in CTI calculation
 
@@ -545,11 +549,11 @@ do j = 1,nblky
 
               llnbr(n,:) = [lon(x),lat(y)]
 
-              !calculate distance to neighbors
+              ! calculate distance to neighbors
 
               dist(n) = sphdist(ll0,llnbr(n,:))
 
-              !calculate slope to neighbors
+              ! calculate slope to neighbors
 
               snbr(n) = dz(n) / dist(n)
 
@@ -563,7 +567,7 @@ do j = 1,nblky
             print *, 'x, y : ', x0 + idx(2,1), y0 + idx(2,2)
             print *, 'lon1, lat1: ', lon(x0 + idx(2,1)), lat(y0 + idx(2,2))
             print *, 'dist: ', dist
-            !stop "dist is 0"
+            ! stop "dist is 0"
           end if
 
 !         end if
@@ -616,22 +620,22 @@ do j = 1,nblky
           ! 2nd method: curvature from second derivative calculations from Wilson & Gallant (not working)
 
           ! second derivatives for curvature calculations
-          !d2zdx2 = real((elev(2) - 2. * elev(9) + elev(6)) / (((dist(2) + dist(6)) / 2.) ** 2))
-          !d2zdy2 = real((elev(8) - 2. * elev(9) + elev(4)) / (((dist(8) + dist(4)) / 2.) ** 2))
-          !d2zdxdy = real((elev(1) + elev(5) - elev(7) - elev(3)) / ((((dist(2) + dist(4) + dist(6) + dist(8)) / 4.) ** 2) * 4.))
+          ! d2zdx2 = real((elev(2) - 2. * elev(9) + elev(6)) / (((dist(2) + dist(6)) / 2.) ** 2))
+          ! d2zdy2 = real((elev(8) - 2. * elev(9) + elev(4)) / (((dist(8) + dist(4)) / 2.) ** 2))
+          ! d2zdxdy = real((elev(1) + elev(5) - elev(7) - elev(3)) / ((((dist(2) + dist(4) + dist(6) + dist(8)) / 4.) ** 2) * 4.))
 
-          !p = (dzdxc ** 2) + (dzdyc ** 2)       !TAPES-G formulea from Wilson & Gallant p.57
-          !q = p + 1._dp
+          ! p = (dzdxc ** 2) + (dzdyc ** 2)       ! TAPES-G formulea from Wilson & Gallant p.57
+          ! q = p + 1._dp
 
           ! Convert to radian per 100m
-          !curvature_profile(x0,y0) = curvature_profile(x0,y0) * 100.
-          !curvature_plan(x0,y0) = curvature_tangent(x0,y0) * 100.
+          ! curvature_profile(x0,y0) = curvature_profile(x0,y0) * 100.
+          ! curvature_plan(x0,y0) = curvature_tangent(x0,y0) * 100.
 
 
-          !curvature_profile(x0,y0) = ((d2zdx2 * (dzdxc ** 2)) + (2. * d2zdxdy * dzdxc * dzdyc) + (d2zdy2 * (dzdyc ** 2))) / (p * (q ** 1.5)) !Profile curvature
-          !curvature_plan(x0,y0) = ((d2zdx2 * (dzdyc ** 2)) - (2. * d2zdxdy * dzdxc * dzdyc) + (d2zdy2 * (dzdxc ** 2))) / (p ** 1.5) !Plan curvature
-          !curvature_tangent(x0,y0) = ((d2zdx2 * (dzdyc ** 2)) - (2. * d2zdxdy * dzdxc * dzdyc) + (d2zdy2 * (dzdxc ** 2))) / (p * (q ** 0.5)) !Tangent curvature
-          !curvature_total(x0,y0) = ((d2zdx2 ** 2) + (2. * (d2zdxdy ** 2)) + (d2zdy2 ** 2)) ! Formula for total curvature Wilson & Gallant p.57
+          ! curvature_profile(x0,y0) = ((d2zdx2 * (dzdxc ** 2)) + (2. * d2zdxdy * dzdxc * dzdyc) + (d2zdy2 * (dzdyc ** 2))) / (p * (q ** 1.5)) ! Profile curvature
+          ! curvature_plan(x0,y0) = ((d2zdx2 * (dzdyc ** 2)) - (2. * d2zdxdy * dzdxc * dzdyc) + (d2zdy2 * (dzdxc ** 2))) / (p ** 1.5) ! Plan curvature
+          ! curvature_tangent(x0,y0) = ((d2zdx2 * (dzdyc ** 2)) - (2. * d2zdxdy * dzdxc * dzdyc) + (d2zdy2 * (dzdxc ** 2))) / (p * (q ** 0.5)) ! Tangent curvature
+          ! curvature_total(x0,y0) = ((d2zdx2 ** 2) + (2. * (d2zdxdy ** 2)) + (d2zdy2 ** 2)) ! Formula for total curvature Wilson & Gallant p.57
 
           ! --
 
@@ -667,11 +671,11 @@ do j = 1,nblky
 
             slope(x0,y0) = w * Sd8 + (1._dp - w) * Sfd
 
-            !finite difference aspect
+            ! finite difference aspect
 
             if (slope(x0,y0) > minslope) then
 
-              if (dzdxc == 0.) then !Avoid returning NaN
+              if (dzdxc == 0.) then ! Avoid returning NaN
 
                 aspect(x0,y0) = Ad8
 
@@ -722,7 +726,7 @@ do j = 1,nblky
                     print *, x0, y0
                     print *, 'dist:', dist
                     print *, "infinity"
-                    !stop
+                    ! stop
                   end if
 
         lnpixlen = log(pixlen)
@@ -743,7 +747,7 @@ do j = 1,nblky
 
             cti(x0,y0) = max(dfltsink - lnpixlen,0.)
 
-            !cti(x0,y0) = min(cti(x0,y0), 25.004) !this is working...quick fix but need to check pixlen (Infinity = -log 0)
+            ! cti(x0,y0) = min(cti(x0,y0), 25.004) ! this is working...quick fix but need to check pixlen (Infinity = -log 0)
 
           else
 
@@ -751,7 +755,7 @@ do j = 1,nblky
 
           end if
 
-          !print*, 'cti:',cti(x0,y0)
+          ! print*, 'cti:',cti(x0,y0)
 
         else  ! normal case
 
@@ -789,7 +793,7 @@ do j = 1,nblky
 
             cti(x0,y0) = max(log(aspec / Sd8) - lnpixlen,0.) ! max(Sd8, minslope) needs checking, in case Sd8 == 0  but its NOT a dfltsink???
 
-            !cti(x0,y0) = min(cti(x0,y0), 25.)
+            ! cti(x0,y0) = min(cti(x0,y0), 25.)
 
           else
 
@@ -797,7 +801,7 @@ do j = 1,nblky
 
           end if
 
-          !print *, cti(x0,y0)
+          ! print *, cti(x0,y0)
 
         end if
 
@@ -814,15 +818,15 @@ do j = 1,nblky
         ! write(0,*)'final slope ',slope(x0,y0)
         ! write(0,*)'final aspect',aspect(x0,y0)
 
-      end do    !block x
-    end do      !block y
+      end do    ! block x
+    end do      ! block y
 
-    !$OMP END DO NOWAIT
-    !$OMP END PARALLEL
+    ! $OMP END DO NOWAIT
+    ! $OMP END PARALLEL
 
-    !write out block
+    ! write out block
 
-    !write(0,*)'writing'
+    ! write(0,*)'writing'
 
     call putlonlat(ofid,id_olon,id_olat,lon(1:blklenx),lat(1:blkleny),srtx_o,srty_o)
 
@@ -847,7 +851,7 @@ do j = 1,nblky
     ncstat = nf90_put_var(ofid,id_curvature_tangent,curvature_tangent,start=[srtx_o,srty_o],count=[blklenx,blkleny])
     if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-    !write(0,*)'done'
+    ! write(0,*)'done'
 
   end do
 end do

@@ -1,13 +1,20 @@
 module utilitiesmod
 
-!recoded from Numerical Recipes
-
 use parametersmod, only : i4,sp,dp
 
 implicit none
 
-!----------------------------------------------------------------------------------------
-!interfaces for overloaded functions
+! some routines recoded from Numerical Recipes
+
+public :: iminloc
+public :: imaxloc
+public :: assert_eq
+public :: outerprod
+public :: swap
+public :: overprint
+
+! ------------------------------------------------------------------------------------------------------------------
+! interfaces for overloaded functions
 
 interface iminloc
 
@@ -15,7 +22,7 @@ interface iminloc
 
 end interface iminloc
 
-!--
+! --
 
 interface imaxloc
 
@@ -23,7 +30,7 @@ interface imaxloc
 
 end interface imaxloc
 
-!--
+! --
 
 interface assert_eq
 
@@ -31,7 +38,7 @@ interface assert_eq
     
 end interface assert_eq
 
-!--
+! --
 
 interface outerprod
 
@@ -39,7 +46,7 @@ interface outerprod
 
 end interface outerprod
 
-!--
+! --
 
 interface swap
 
@@ -47,11 +54,11 @@ interface swap
 
 end interface swap
 
-!----------------------------------------------------------------------------------------
+! ------------------------------------------------------------------------------------------------------------------
 
 contains
 
-!-----------
+! ------------------------------------------------------------------------------------------------------------------
 
 integer(i4) function iminloc_i4(arr)
 
@@ -61,7 +68,7 @@ integer(i4) function iminloc_i4(arr)
 
   integer(i4), dimension(1) :: imin
 
-  !--
+  ! --
 
   imin = minloc(arr)
 
@@ -69,7 +76,7 @@ integer(i4) function iminloc_i4(arr)
 
 end function iminloc_i4
 
-!-----------
+! ------------------------------------------------------------------------------------------------------------------
 
 integer(i4) function iminloc_sp(arr)
 
@@ -79,7 +86,7 @@ integer(i4) function iminloc_sp(arr)
 
   integer(i4), dimension(1) :: imin
 
-  !--
+  ! --
 
   imin = minloc(arr)
 
@@ -87,7 +94,7 @@ integer(i4) function iminloc_sp(arr)
 
 end function iminloc_sp
 
-!-----------
+! ------------------------------------------------------------------------------------------------------------------
 
 integer(i4) function iminloc_dp(arr)
 
@@ -97,7 +104,7 @@ integer(i4) function iminloc_dp(arr)
 
   integer(i4), dimension(1) :: imin
 
-  !--
+  ! --
 
   imin = minloc(arr)
 
@@ -105,7 +112,7 @@ integer(i4) function iminloc_dp(arr)
 
 end function iminloc_dp
 
-!-----------
+! ------------------------------------------------------------------------------------------------------------------
 
 integer(i4) function imaxloc_i4(arr)
 
@@ -115,7 +122,7 @@ integer(i4) function imaxloc_i4(arr)
 
   integer(i4), dimension(1) :: imax
 
-  !--
+  ! --
 
   imax = maxloc(arr)
 
@@ -123,7 +130,7 @@ integer(i4) function imaxloc_i4(arr)
 
 end function imaxloc_i4
 
-!-----------
+! ------------------------------------------------------------------------------------------------------------------
 
 integer(i4) function imaxloc_sp(arr)
 
@@ -133,7 +140,7 @@ integer(i4) function imaxloc_sp(arr)
 
   integer(i4), dimension(1) :: imax
 
-  !--
+  ! --
 
   imax = maxloc(arr)
 
@@ -141,7 +148,7 @@ integer(i4) function imaxloc_sp(arr)
 
 end function imaxloc_sp
 
-!-----------
+! ------------------------------------------------------------------------------------------------------------------
 
 integer(i4) function imaxloc_dp(arr)
 
@@ -151,7 +158,7 @@ integer(i4) function imaxloc_dp(arr)
 
   integer(i4), dimension(1) :: imax
 
-  !--
+  ! --
 
   imax = maxloc(arr)
 
@@ -159,7 +166,7 @@ integer(i4) function imaxloc_dp(arr)
 
 end function imaxloc_dp
 
-!-----------
+! ------------------------------------------------------------------------------------------------------------------
 
 integer(i4) function ifirstloc(mask)
   
@@ -169,7 +176,7 @@ integer(i4) function ifirstloc(mask)
   
   integer(i4) :: i
   
-  !--
+  ! --
   
   do i = 1,size(mask)
     if (mask(i)) then
@@ -182,7 +189,7 @@ integer(i4) function ifirstloc(mask)
 
 end function ifirstloc
 
-!-----------
+! ------------------------------------------------------------------------------------------------------------------
 
 integer(i4) function assert_eq_i4(val1,val2,errormsg)
   
@@ -192,7 +199,7 @@ integer(i4) function assert_eq_i4(val1,val2,errormsg)
   integer(i4),  intent(in) :: val2
   character(*), intent(in) :: errormsg
 
-  !--
+  ! --
 
   if (val1 == val2) then
     assert_eq_i4 = val1
@@ -203,7 +210,7 @@ integer(i4) function assert_eq_i4(val1,val2,errormsg)
 
 end function assert_eq_i4
 
-!-----------
+! ------------------------------------------------------------------------------------------------------------------
 
 real(sp) function assert_eq_sp(val1,val2,errormsg)
   
@@ -213,7 +220,7 @@ real(sp) function assert_eq_sp(val1,val2,errormsg)
   real(sp),     intent(in) :: val2
   character(*), intent(in) :: errormsg
   
-  !--
+  ! --
   
   if (val1 == val2) then
     assert_eq_sp = val1
@@ -224,7 +231,7 @@ real(sp) function assert_eq_sp(val1,val2,errormsg)
 
 end function assert_eq_sp
 
-!-----------
+! ------------------------------------------------------------------------------------------------------------------
 
 function outerprod_sp(a,b)
   
@@ -235,13 +242,13 @@ function outerprod_sp(a,b)
   
   real(sp), dimension(size(a),size(b)) :: outerprod_sp
   
-  !--
+  ! --
   
   outerprod_sp = spread(a,dim=2,ncopies=size(b)) * spread(b,dim=1,ncopies=size(a))
   
 end function outerprod_sp
 
-!-----------
+! ------------------------------------------------------------------------------------------------------------------
 
 function outerprod_dp(a,b)
   
@@ -252,13 +259,13 @@ function outerprod_dp(a,b)
   
   real(dp), dimension(size(a),size(b)) :: outerprod_dp
   
-  !--
+  ! --
   
   outerprod_dp = spread(a,dim=2,ncopies=size(b)) * spread(b,dim=1,ncopies=size(a))
   
 end function outerprod_dp
   
-!-----------
+! ------------------------------------------------------------------------------------------------------------------
 
 subroutine swap_i4(a,b)
 
@@ -269,7 +276,7 @@ integer(i4), intent(inout) :: b
 
 integer(i4) :: dum
 
-!--
+! --
 
 dum = a
 
@@ -279,7 +286,7 @@ b = dum
 
 end subroutine swap_i4
 
-!-----------
+! ------------------------------------------------------------------------------------------------------------------
 
 subroutine swap_sp(a,b)
 
@@ -290,7 +297,7 @@ real(sp), intent(inout) :: b
 
 real(sp) :: dum
 
-!--
+! --
 
 dum = a
 
@@ -300,7 +307,7 @@ b = dum
 
 end subroutine swap_sp
 
-!-----------
+! ------------------------------------------------------------------------------------------------------------------
 
 subroutine swap_i4_vect(a,b,mask)
 
@@ -312,7 +319,7 @@ logical,     dimension(:), intent(in), optional    :: mask
 
 integer(i4), dimension(size(a)) :: dum
 
-!--
+! --
 
 where(mask)
 
@@ -326,7 +333,7 @@ end where
 
 end subroutine swap_i4_vect
 
-!-----------
+! ------------------------------------------------------------------------------------------------------------------
 
 subroutine swap_sp_vect(a,b,mask)
 
@@ -338,7 +345,7 @@ logical,     dimension(:), intent(in), optional    :: mask
 
 real(sp), dimension(size(a)) :: dum
 
-!--
+! --
 
 where(mask)
 
@@ -352,6 +359,30 @@ end where
 
 end subroutine swap_sp_vect
 
-!-----------
+! ------------------------------------------------------------------------------------------------------------------
+
+subroutine overprint(message)
+
+use parametersmod, only : stderr
+
+implicit none
+
+! argument
+
+character(*), intent(in) :: message
+
+! parameter
+
+character, parameter :: cr = char(13)
+
+! ---
+
+write(stderr,'(a)',advance='no')message
+flush(0)
+write(0,'(a1)',advance='no')cr
+
+end subroutine overprint
+
+! ------------------------------------------------------------------------------------------------------------------
 
 end module utilitiesmod
