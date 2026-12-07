@@ -70,7 +70,7 @@ call date_and_time(today,now)
 ncstat = nf90_put_att(ofid,nf90_global,'created',today//' '//now(1:4))
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-ncstat = nf90_put_att(ofid,nf90_global,'Conventions','COARDS')
+ncstat = nf90_put_att(ofid,nf90_global,'Conventions','CF-1.11')
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 ncstat = nf90_put_att(ofid,nf90_global,'node_offset',1)

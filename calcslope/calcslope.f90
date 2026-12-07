@@ -92,7 +92,14 @@ real(dp) :: d2zdxdy
 real(dp) :: p
 real(dp) :: q
 
-real(dp) :: rc, qc, pc, tc, sc, w_dis ! Curvature calculation parameters
+! Curvature calculation parameters
+
+real(dp) :: rc 
+real(dp) :: qc
+real(dp) :: pc
+real(dp) :: tc
+real(dp) :: sc
+real(dp) :: w_dis 
 
 real(dp) :: Sd8
 real(dp) :: Sfd
@@ -108,6 +115,9 @@ integer :: nblky
 
 integer :: blklenx
 integer :: blkleny
+
+integer :: cntx
+integer :: cnty
 
 integer :: srtx
 integer :: srty
@@ -498,10 +508,20 @@ do j = 1,nblky
     ! $OMP PARALLEL DEFAULT(PRIVATE) SHARED(blklenx,blkleny,missing,dem,idx,slope,aspect,flowacc,cti,curvature_profile,curvature_plan,curvature_tangent,lon,lat,chunk)
     ! $OMP DO SCHEDULE(DYNAMIC,chunk)
 
-    do y0 = 1,blkleny
-      do x0 = 1,blklenx
+    cntx = min(blklenx,1 + id%countx - srtx_o)
+    cnty = min(blkleny,1 + id%county - srty_o)
 
-        if (dem(x0,y0) == missing) cycle
+!     write(0,*)'calculating',srtx_o,srty_o,blklenx,blkleny,cntx,cnty
+
+    do y0 = 1,cnty
+      do x0 = 1,cntx
+      
+        ! write(0,*)x0,y0
+
+        if (dem(x0,y0) == missing) then
+          write(0,*)x0,y0,'no DEM'
+          cycle
+        end if
 
         ll0 = [lon(x0),lat(y0)]
 
@@ -597,6 +617,8 @@ do j = 1,nblky
           dzdyd = real(elev(7) - elev(3)) / (dist(7) + dist(3))  ! northwest-southeast (dz/dy diagonal)
 
           ddz = [dzdxc,dzdyc,dzdxd,dzdyd]
+          
+!           if (any(ddz == 0.)) write(0,*)ddz
 
           ! 1st method: Curvature parameters from Evan's method (Florinsky, 1988) 
           ! http://citeseerx.ist.psu.edu/viewdoc/download?doi=10.1.1.86.9066&rep=rep1&type=pdf
@@ -615,20 +637,23 @@ do j = 1,nblky
           ! Hengi & Reuter (2009) Geomorphmetry: Concepts, Software and Applications (P.151)
 
 !           if (rc == 0.) then
-            write(0,*)elev
-            write(0,*)'pc, rc',rc,tc,sc,pc,qc
+!             write(0,*)elev
+!             write(0,*)'pc, rc',rc,tc,sc,pc,qc
 !           end if
             
+          if (pc + qc /= 0.) then
 
-          curvature_profile(x0,y0) = -((pc**2) * rc + 2 * pc * qc * rc * sc + (qc**2) * tc) / (((pc**2) + (qc**2)) * ((1 + (pc**2) + (qc**2))**1.5))
-          curvature_plan(x0,y0) = -((qc**2) * rc - 2 * pc * qc * sc + (pc**2) * tc) / (((1 + (pc**2) + (qc**2))**1.5))
-          curvature_tangent(x0,y0) = -((qc**2) * rc - 2 * pc * qc * sc + (pc**2) * tc) / (((pc**2) + (qc**2)) * ((1 + (pc**2) + (qc**2))**0.5))
+          curvature_profile(x0,y0) = -((pc**2) * rc + 2 * pc * qc * rc * sc + (qc**2) * tc) / (((pc**2) + (qc**2)) * ((1. + (pc**2) + (qc**2))**1.5))
+          curvature_plan(x0,y0)    = -((qc**2) * rc - 2 * pc * qc * sc + (pc**2) * tc) / (((1 + (pc**2) + (qc**2))**1.5))
+          curvature_tangent(x0,y0) = -((qc**2) * rc - 2 * pc * qc * sc + (pc**2) * tc) / (((pc**2) + (qc**2)) * ((1. + (pc**2) + (qc**2))**0.5))
 
           ! Convert to radian per 100m
 
           curvature_profile(x0,y0) = 100. * curvature_profile(x0,y0)
           curvature_plan(x0,y0)    = 100. * curvature_plan(x0,y0)
           curvature_tangent(x0,y0) = 100. * curvature_tangent(x0,y0)
+          
+          end if
 
           ! ---
 
@@ -661,7 +686,7 @@ do j = 1,nblky
             if(slope(x0,y0) == 0.) then
 
               curvature_profile(x0,y0) = missing
-              curvature_plan(x0,y0) = missing
+              curvature_plan(x0,y0)    = missing
               curvature_tangent(x0,y0) = missing
 
             end if
@@ -714,7 +739,7 @@ do j = 1,nblky
           aspect(x0,y0) = Ad8
 
           curvature_profile(x0,y0) = missing
-          curvature_plan(x0,y0) = missing
+          curvature_plan(x0,y0)    = missing
           curvature_tangent(x0,y0) = missing
 
         end if
@@ -723,7 +748,7 @@ do j = 1,nblky
         if (slope(x0,y0) < minslope) then
 
           curvature_profile(x0,y0) = missing
-          curvature_plan(x0,y0) = missing
+          curvature_plan(x0,y0)    = missing
           curvature_tangent(x0,y0) = missing
 
         end if
@@ -832,7 +857,7 @@ do j = 1,nblky
         ! write(0,*)'FD aspect',Afd
         ! write(0,*)'final slope ',slope(x0,y0)
         ! write(0,*)'final aspect',aspect(x0,y0)
-
+        
       end do    ! block x
     end do      ! block y
 
@@ -840,30 +865,30 @@ do j = 1,nblky
     ! $OMP END PARALLEL
 
     ! write out block
+    
+!     write(0,*)'writing',srtx_o,srty_o,cntx,cnty
 
-    ! write(0,*)'writing'
+    call putlonlat(ofid,id_olon,id_olat,lon(1:cntx),lat(1:cnty),srtx_o,srty_o)
 
-    call putlonlat(ofid,id_olon,id_olat,lon(1:blklenx),lat(1:blkleny),srtx_o,srty_o)
-
-    ncstat = nf90_put_var(ofid,id_dem,dem(1:blklenx,1:blkleny),start=[srtx_o,srty_o],count=[blklenx,blkleny])
+    ncstat = nf90_put_var(ofid,id_dem,dem(1:cntx,1:cnty),start=[srtx_o,srty_o],count=[cntx,cnty])
     if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-    ncstat = nf90_put_var(ofid,id_slope,slope,start=[srtx_o,srty_o],count=[blklenx,blkleny])
+    ncstat = nf90_put_var(ofid,id_slope,slope(1:cntx,1:cnty),start=[srtx_o,srty_o],count=[cntx,cnty])
     if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-    ncstat = nf90_put_var(ofid,id_aspect,aspect,start=[srtx_o,srty_o],count=[blklenx,blkleny])
+    ncstat = nf90_put_var(ofid,id_aspect,aspect(1:cntx,1:cnty),start=[srtx_o,srty_o],count=[cntx,cnty])
     if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-    ncstat = nf90_put_var(ofid,id_cti,cti,start=[srtx_o,srty_o],count=[blklenx,blkleny])
+    ncstat = nf90_put_var(ofid,id_cti,cti(1:cntx,1:cnty),start=[srtx_o,srty_o],count=[cntx,cnty])
     if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-    ncstat = nf90_put_var(ofid,id_curvature_profile,curvature_profile,start=[srtx_o,srty_o],count=[blklenx,blkleny])
+    ncstat = nf90_put_var(ofid,id_curvature_profile,curvature_profile(1:cntx,1:cnty),start=[srtx_o,srty_o],count=[cntx,cnty])
     if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-    ncstat = nf90_put_var(ofid,id_curvature_plan,curvature_plan,start=[srtx_o,srty_o],count=[blklenx,blkleny])
+    ncstat = nf90_put_var(ofid,id_curvature_plan,curvature_plan(1:cntx,1:cnty),start=[srtx_o,srty_o],count=[cntx,cnty])
     if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-    ncstat = nf90_put_var(ofid,id_curvature_tangent,curvature_tangent,start=[srtx_o,srty_o],count=[blklenx,blkleny])
+    ncstat = nf90_put_var(ofid,id_curvature_tangent,curvature_tangent(1:cntx,1:cnty),start=[srtx_o,srty_o],count=[cntx,cnty])
     if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
     ! write(0,*)'done'
