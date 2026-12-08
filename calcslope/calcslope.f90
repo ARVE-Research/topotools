@@ -35,12 +35,6 @@ integer :: favarid
 integer :: id_olon
 integer :: id_olat
 integer :: id_dem
-integer :: id_slope
-integer :: id_aspect
-integer :: id_cti
-integer :: id_curvature_profile
-integer :: id_curvature_plan
-integer :: id_curvature_tangent
 
 real(dp), allocatable, dimension(:)   :: all_lon
 real(dp), allocatable, dimension(:)   :: lon
@@ -325,11 +319,6 @@ if (ncstat/=nf90_noerr) call handle_err(ncstat)
 write(0,*)'range flowacc: ',range_flowacc
 
 ! ---
-
-! write(0,*)id%startx,id%countx
-! write(0,*)id%starty,id%county
-
-! ---
 ! generate output file
 
 call genoutfile(outfile,id,cs,ofid)
@@ -341,51 +330,6 @@ ncstat = nf90_inq_varid(ofid,'lat',id_olat)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 ncstat = nf90_inq_varid(ofid,'elev',id_dem)
-if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-ncstat = nf90_inq_varid(ofid,'slope',id_slope)
-if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-ncstat = nf90_inq_varid(ofid,'aspect',id_aspect)
-if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-ncstat = nf90_inq_varid(ofid,'cti',id_cti)
-if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-ncstat = nf90_inq_varid(ofid,'curvature_profile',id_curvature_profile)
-if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-ncstat = nf90_inq_varid(ofid,'curvature_plan',id_curvature_plan)
-if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-ncstat = nf90_inq_varid(ofid,'curvature_tangent',id_curvature_tangent)
-if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-! ---
-! get scale factor and add offsets
-
-ncstat = nf90_get_att(ofid,id_slope,'scale_factor',sf_slope)
-if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-ncstat = nf90_get_att(ofid,id_slope,'add_offset',ao_slope)
-if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-ncstat = nf90_get_att(ofid,id_aspect,'scale_factor',sf_aspect)
-if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-ncstat = nf90_get_att(ofid,id_aspect,'add_offset',ao_aspect)
-if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-ncstat = nf90_get_att(ofid,id_cti,'scale_factor',sf_cti)
-if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-ncstat = nf90_get_att(ofid,id_cti,'add_offset',ao_cti)
-if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-ncstat = nf90_get_att(ofid,id_curvature_profile,'scale_factor',sf_curv)
-if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-ncstat = nf90_get_att(ofid,id_curvature_profile,'add_offset',ao_curv)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 ! ---
@@ -912,10 +856,6 @@ do j = 1,nblky
     ! $OMP END PARALLEL
 
     ! write out block
-    
-!     write(0,*)'writing',srtx_o,srty_o,cntx,cnty
-
-!     allocate(ovar(cntx,cnty))
 
     call putlonlat(ofid,id_olon,id_olat,lon(1:cntx),lat(1:cnty),srtx_o,srty_o)
 
@@ -925,93 +865,19 @@ do j = 1,nblky
     ncstat = nf90_put_var(ofid,id_dem,dem(1:cntx,1:cnty),start=[srtx_o,srty_o],count=[cntx,cnty])
     if (ncstat/=nf90_noerr) call handle_err(ncstat)
     
-    ! --
-    ! slope
+    ! other variables
 
     call writevar(ofid,'slope',slope(1:cntx,1:cnty),[srtx_o,srty_o])
 
-!     where (slope(1:cntx,1:cnty) /= missing)
-!       ovar = nint((slope(1:cntx,1:cnty) - ao_slope) / sf_slope)
-!     elsewhere
-!       ovar = imissing
-!     end where
-!     
-!     ncstat = nf90_put_var(ofid,id_slope,ovar,start=[srtx_o,srty_o],count=[cntx,cnty])
-!     if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-    ! --
-    ! aspect
-
     call writevar(ofid,'aspect',aspect(1:cntx,1:cnty),[srtx_o,srty_o])
 
-!     where (aspect(1:cntx,1:cnty) /= missing)
-!       ovar = nint((aspect(1:cntx,1:cnty) - ao_aspect) / sf_aspect)
-!     elsewhere
-!       ovar = imissing
-!     end where
-! 
-!     ncstat = nf90_put_var(ofid,id_aspect,ovar,start=[srtx_o,srty_o],count=[cntx,cnty])
-!     if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-    ! --
-    ! cti
-
     call writevar(ofid,'cti',cti(1:cntx,1:cnty),[srtx_o,srty_o])
-    
-!     where (cti(1:cntx,1:cnty) /= missing)
-!       ovar = nint((cti(1:cntx,1:cnty) - ao_cti) / sf_cti)
-!     elsewhere
-!       ovar = imissing
-!     end where
-! 
-!     ncstat = nf90_put_var(ofid,id_cti,ovar,start=[srtx_o,srty_o],count=[cntx,cnty])
-!     if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-    ! --
-    ! curv prof
 
     call writevar(ofid,'curvature_profile',curvature_profile(1:cntx,1:cnty),[srtx_o,srty_o])
-
-!     where (curvature_profile(1:cntx,1:cnty) /= missing)
-!       ovar = nint((curvature_profile(1:cntx,1:cnty) - ao_curv) / sf_curv)
-!     elsewhere
-!       ovar = imissing
-!     end where
-! 
-!     ncstat = nf90_put_var(ofid,id_curvature_profile,ovar,start=[srtx_o,srty_o],count=[cntx,cnty])
-!     if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-    ! --
-    ! curv plan
     
     call writevar(ofid,'curvature_plan',curvature_plan(1:cntx,1:cnty),[srtx_o,srty_o])
 
-!     where (curvature_plan(1:cntx,1:cnty) /= missing)
-!       ovar = nint((curvature_plan(1:cntx,1:cnty) - ao_curv) / sf_curv)
-!     elsewhere
-!       ovar = imissing
-!     end where
-! 
-!     ncstat = nf90_put_var(ofid,id_curvature_plan,ovar,start=[srtx_o,srty_o],count=[cntx,cnty])
-!     if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-    ! --
-    ! curv tan
-
     call writevar(ofid,'curvature_tangent',curvature_tangent(1:cntx,1:cnty),[srtx_o,srty_o])
-
-!     where (curvature_tangent(1:cntx,1:cnty) /= missing)
-!       ovar = nint((curvature_tangent(1:cntx,1:cnty) - ao_curv) / sf_curv)
-!     elsewhere
-!       ovar = imissing
-!     end where
-! 
-!     ncstat = nf90_put_var(ofid,id_curvature_tangent,ovar,start=[srtx_o,srty_o],count=[cntx,cnty])
-!     if (ncstat/=nf90_noerr) call handle_err(ncstat)
-!     
-!     deallocate(ovar)
-
-    ! write(0,*)'done'
 
   end do
 end do

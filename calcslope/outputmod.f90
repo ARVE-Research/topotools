@@ -275,6 +275,9 @@ if (ncstat/=nf90_noerr) call handle_err(ncstat)
 ! ----
 ! curvature_plan (lon,lat)
 
+scale_factor = 0.0001
+add_offset   = 0. 
+
 ncstat = nf90_def_var(ofid,'curvature_plan',nf90_short,dimids(1:2),varid,chunksizes=chunks(1:2),deflate_level=1,shuffle=.true.)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
@@ -301,6 +304,9 @@ if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 ! ----
 ! curvature_tangent (lon,lat)
+
+scale_factor = 0.0001
+add_offset   = 0. 
 
 ncstat = nf90_def_var(ofid,'curvature_tangent',nf90_short,dimids(1:2),varid,chunksizes=chunks(1:2),deflate_level=1,shuffle=.true.)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
@@ -426,8 +432,8 @@ elsewhere
   ovar = imissing
 end where
 
-actual_range(1) = min(actual_range(1),minval(ovar * scale_factor - add_offset,mask=ovar /= imissing))
-actual_range(2) = max(actual_range(2),maxval(ovar * scale_factor - add_offset,mask=ovar /= imissing))
+actual_range(1) = min(actual_range(1),minval(ovar * scale_factor + add_offset,mask=ovar /= imissing))
+actual_range(2) = max(actual_range(2),maxval(ovar * scale_factor + add_offset,mask=ovar /= imissing))
 
 ! ---
 
@@ -436,9 +442,6 @@ if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 ncstat = nf90_put_att(ofid,varid,'actual_range',actual_range)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-write(0,*)minval(ivar,mask=ivar /= rmissing),actual_range(1)
-write(0,*)maxval(ivar,mask=ivar /= rmissing),actual_range(2)
 
 end subroutine writevar
 
