@@ -7,11 +7,9 @@ implicit none
 public :: genoutfile
 public :: putlonlat
 
-real(sp),    parameter :: missing = -9999.
-
 contains
 
-!-------------------------------------------------------------------------------------------------
+! -------------------------------------------------------------------------------------------------
 
 subroutine genoutfile(outfile,id,chunks,ofid)
 
@@ -23,10 +21,17 @@ use coordsmod,     only : index
 
 implicit none
 
+! arguments
+
 character(*), intent(in)  :: outfile
 type(index),  intent(in)  :: id
 integer, dimension(:), intent(in) :: chunks
 integer,      intent(out) :: ofid
+
+! parameters
+
+real(sp),    parameter :: missing  =  -9999.
+integer(i2), parameter :: imissing = -32768
 
 !local variables
 
@@ -48,12 +53,15 @@ integer(i4), allocatable, dimension(:) :: dimids
 
 integer, parameter :: ndims = 2
 
-!---
+real(sp) :: scale_factor
+real(sp) :: add_offset
+
+! ---
 
 xrange = [id%minlon,id%maxlon]
 yrange = [id%minlat,id%maxlat]
 
-!---
+! ---
 
 !write(0,'(a,a)')'creating output file: ',trim(outfile)
 
@@ -78,12 +86,12 @@ if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 !write(0,*)'added global atts'
 
-!-----------
+! -----------
 !dimensions
 
 allocate(dimids(ndims))
 
-!----
+! ----
 ! lon
 
 ncstat = nf90_def_dim(ofid,'lon',id%countx,dimid)
@@ -103,7 +111,7 @@ if (ncstat/=nf90_noerr) call handle_err(ncstat)
 ncstat = nf90_put_att(ofid,varid,'actual_range',xrange)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-!----
+! ----
 ! lat
 
 ncstat = nf90_def_dim(ofid,'lat',id%county,dimid)
@@ -123,7 +131,7 @@ if (ncstat/=nf90_noerr) call handle_err(ncstat)
 ncstat = nf90_put_att(ofid,varid,'actual_range',yrange)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-!----
+! ----
 ! dem (lon,lat)
 
 ncstat = nf90_def_var(ofid,'elev',nf90_float,dimids(1:2),varid,chunksizes=chunks(1:2),deflate_level=1,shuffle=.true.)
@@ -141,28 +149,43 @@ if (ncstat/=nf90_noerr) call handle_err(ncstat)
 ncstat = nf90_put_att(ofid,varid,'_FillValue',missing)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-!----
+! ----
 ! slope (lon,lat)
 
-ncstat = nf90_def_var(ofid,'slope',nf90_float,dimids(1:2),varid,chunksizes=chunks(1:2),deflate_level=1,shuffle=.true.)
+scale_factor = 0.0001
+add_offset   = 0.
+
+ncstat = nf90_def_var(ofid,'slope',nf90_short,dimids(1:2),varid,chunksizes=chunks(1:2),deflate_level=1,shuffle=.true.)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 ncstat = nf90_put_att(ofid,varid,'long_name','terrain slope')
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-ncstat = nf90_put_att(ofid,varid,'units','m m-1')
+ncstat = nf90_put_att(ofid,varid,'units','rad')
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-ncstat = nf90_put_att(ofid,varid,'missing_value',missing)
+ncstat = nf90_put_att(ofid,varid,'scale_factor',scale_factor)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-ncstat = nf90_put_att(ofid,varid,'_FillValue',missing)
+ncstat = nf90_put_att(ofid,varid,'add_offset',add_offset)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-!----
+ncstat = nf90_put_att(ofid,varid,'missing_value',imissing)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'_FillValue',imissing)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'actual_range',[9999.,-9999.])
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+! ----
 ! aspect (lon,lat)
 
-ncstat = nf90_def_var(ofid,'aspect',nf90_float,dimids(1:2),varid,chunksizes=chunks(1:2),deflate_level=1,shuffle=.true.)
+scale_factor = 0.01
+add_offset   = scale_factor * 32767. 
+
+ncstat = nf90_def_var(ofid,'aspect',nf90_short,dimids(1:2),varid,chunksizes=chunks(1:2),deflate_level=1,shuffle=.true.)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 ncstat = nf90_put_att(ofid,varid,'long_name','terrain aspect; flat ground set to missing')
@@ -171,16 +194,28 @@ if (ncstat/=nf90_noerr) call handle_err(ncstat)
 ncstat = nf90_put_att(ofid,varid,'units','degrees_north')
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-ncstat = nf90_put_att(ofid,varid,'missing_value',missing)
+ncstat = nf90_put_att(ofid,varid,'scale_factor',scale_factor)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-ncstat = nf90_put_att(ofid,varid,'_FillValue',missing)
+ncstat = nf90_put_att(ofid,varid,'add_offset',add_offset)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-!----
+ncstat = nf90_put_att(ofid,varid,'missing_value',imissing)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'_FillValue',imissing)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'actual_range',[9999.,-9999.])
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+! ----
 ! topographic wetness index CTI (lon,lat)
 
-ncstat = nf90_def_var(ofid,'cti',nf90_float,dimids(1:2),varid,chunksizes=chunks(1:2),deflate_level=1,shuffle=.true.)
+scale_factor = 0.001
+add_offset   = scale_factor * 32767. 
+
+ncstat = nf90_def_var(ofid,'cti',nf90_short,dimids(1:2),varid,chunksizes=chunks(1:2),deflate_level=1,shuffle=.true.)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 ncstat = nf90_put_att(ofid,varid,'long_name','topographic wetness index (CTI)')
@@ -192,17 +227,28 @@ if (ncstat/=nf90_noerr) call handle_err(ncstat)
 ncstat = nf90_put_att(ofid,varid,'method','using GA2 algorithm from Marthews et al., HESS, 2015')
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-
-ncstat = nf90_put_att(ofid,varid,'missing_value',missing)
+ncstat = nf90_put_att(ofid,varid,'scale_factor',scale_factor)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-ncstat = nf90_put_att(ofid,varid,'_FillValue',missing)
+ncstat = nf90_put_att(ofid,varid,'add_offset',add_offset)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-!----
+ncstat = nf90_put_att(ofid,varid,'missing_value',imissing)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'_FillValue',imissing)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'actual_range',[9999.,-9999.])
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+! ----
 ! curvature_profile (lon,lat)
 
-ncstat = nf90_def_var(ofid,'curvature_profile',nf90_float,dimids(1:2),varid,chunksizes=chunks(1:2),deflate_level=1,shuffle=.true.)
+scale_factor = 0.0001
+add_offset   = 0. 
+
+ncstat = nf90_def_var(ofid,'curvature_profile',nf90_short,dimids(1:2),varid,chunksizes=chunks(1:2),deflate_level=1,shuffle=.true.)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 ncstat = nf90_put_att(ofid,varid,'long_name','curvature_profile')
@@ -211,16 +257,25 @@ if (ncstat/=nf90_noerr) call handle_err(ncstat)
 ncstat = nf90_put_att(ofid,varid,'units','radians_per_100m')
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-ncstat = nf90_put_att(ofid,varid,'missing_value',missing)
+ncstat = nf90_put_att(ofid,varid,'scale_factor',scale_factor)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-ncstat = nf90_put_att(ofid,varid,'_FillValue',missing)
+ncstat = nf90_put_att(ofid,varid,'add_offset',add_offset)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-!----
+ncstat = nf90_put_att(ofid,varid,'missing_value',imissing)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'_FillValue',imissing)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'actual_range',[9999.,-9999.])
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+! ----
 ! curvature_plan (lon,lat)
 
-ncstat = nf90_def_var(ofid,'curvature_plan',nf90_float,dimids(1:2),varid,chunksizes=chunks(1:2),deflate_level=1,shuffle=.true.)
+ncstat = nf90_def_var(ofid,'curvature_plan',nf90_short,dimids(1:2),varid,chunksizes=chunks(1:2),deflate_level=1,shuffle=.true.)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 ncstat = nf90_put_att(ofid,varid,'long_name','curvature_plan')
@@ -229,16 +284,25 @@ if (ncstat/=nf90_noerr) call handle_err(ncstat)
 ncstat = nf90_put_att(ofid,varid,'units','radians_per_100m')
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-ncstat = nf90_put_att(ofid,varid,'missing_value',missing)
+ncstat = nf90_put_att(ofid,varid,'scale_factor',scale_factor)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-ncstat = nf90_put_att(ofid,varid,'_FillValue',missing)
+ncstat = nf90_put_att(ofid,varid,'add_offset',add_offset)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-!----
+ncstat = nf90_put_att(ofid,varid,'missing_value',imissing)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'_FillValue',imissing)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'actual_range',[9999.,-9999.])
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+! ----
 ! curvature_tangent (lon,lat)
 
-ncstat = nf90_def_var(ofid,'curvature_tangent',nf90_float,dimids(1:2),varid,chunksizes=chunks(1:2),deflate_level=1,shuffle=.true.)
+ncstat = nf90_def_var(ofid,'curvature_tangent',nf90_short,dimids(1:2),varid,chunksizes=chunks(1:2),deflate_level=1,shuffle=.true.)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 ncstat = nf90_put_att(ofid,varid,'long_name','curvature_tangent')
@@ -247,27 +311,34 @@ if (ncstat/=nf90_noerr) call handle_err(ncstat)
 ncstat = nf90_put_att(ofid,varid,'units','radians_per_100m')
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-ncstat = nf90_put_att(ofid,varid,'missing_value',missing)
+ncstat = nf90_put_att(ofid,varid,'scale_factor',scale_factor)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-ncstat = nf90_put_att(ofid,varid,'_FillValue',missing)
+ncstat = nf90_put_att(ofid,varid,'add_offset',add_offset)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
+ncstat = nf90_put_att(ofid,varid,'missing_value',imissing)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-!----
+ncstat = nf90_put_att(ofid,varid,'_FillValue',imissing)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'actual_range',[9999.,-9999.])
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+! ----
 
 ncstat = nf90_enddef(ofid)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 end subroutine genoutfile
 
-!-------------------------------------------------------------------------------------------------
+! -------------------------------------------------------------------------------------------------
 
 subroutine putlonlat(ofid,id_olon,id_olat,lon,lat,srtx,srty)
 
 use parametersmod, only : i4,sp,dp
 use netcdf
-use typesizes
 use netcdfmod,     only : ncstat,handle_err
 
 implicit none
@@ -280,7 +351,7 @@ real(dp), dimension(:), intent(in) :: lat
 integer, intent(in) :: srtx
 integer, intent(in) :: srty
 
-!---
+! ---
 
 ncstat = nf90_put_var(ofid,id_olon,lon,start=[srtx])
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
@@ -290,6 +361,87 @@ if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 end subroutine putlonlat
 
-!-------------------------------------------------------------------------------------------------
+! -------------------------------------------------------------------------------------------------
+
+subroutine writevar(ofid,varname,ivar,pos)
+
+use parametersmod, only : i2,sp,rmissing
+use netcdf
+use netcdfmod,     only : ncstat,handle_err
+
+implicit none
+
+! arguments
+
+integer,                  intent(in) :: ofid
+character(*),             intent(in) :: varname
+real(sp), dimension(:,:), intent(in) :: ivar
+integer,  dimension(2),   intent(in) :: pos
+
+! parameters
+
+! local variables
+
+integer, allocatable, dimension(:,:) :: ovar
+
+integer(i2) :: imissing
+
+real(sp) :: scale_factor
+real(sp) :: add_offset
+
+real(sp), dimension(2) :: actual_range
+
+integer :: varid
+
+integer :: xlen
+integer :: ylen
+
+! --------
+
+ncstat = nf90_inq_varid(ofid,varname,varid)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_get_att(ofid,varid,'missing_value',imissing)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_get_att(ofid,varid,'scale_factor',scale_factor)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_get_att(ofid,varid,'add_offset',add_offset)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_get_att(ofid,varid,'actual_range',actual_range)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+! ---
+
+xlen = size(ivar,dim=1)
+ylen = size(ivar,dim=2)
+
+allocate(ovar(xlen,ylen))
+
+where (ivar /= rmissing)
+  ovar = nint((ivar - add_offset) / scale_factor)
+elsewhere
+  ovar = imissing
+end where
+
+actual_range(1) = min(actual_range(1),minval(ovar * scale_factor - add_offset,mask=ovar /= imissing))
+actual_range(2) = max(actual_range(2),maxval(ovar * scale_factor - add_offset,mask=ovar /= imissing))
+
+! ---
+
+ncstat = nf90_put_var(ofid,varid,ovar,start=pos)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'actual_range',actual_range)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+write(0,*)minval(ivar,mask=ivar /= rmissing),actual_range(1)
+write(0,*)maxval(ivar,mask=ivar /= rmissing),actual_range(2)
+
+end subroutine writevar
+
+! -------------------------------------------------------------------------------------------------
 
 end module outputmod

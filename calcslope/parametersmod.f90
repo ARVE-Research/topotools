@@ -21,4 +21,6 @@ real(dp), parameter :: pi_dp = 3.14159265358979323846_dp
 real(dp), parameter :: pir_dp = pi_dp / 180._dp
 real(sp), parameter :: pir_sp = pi_sp / 180._sp
 
+real(sp), parameter :: rmissing = -9999.
+
 end module parametersmod

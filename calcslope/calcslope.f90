@@ -6,20 +6,22 @@ program calcslope
 
 ! slopes from a 3" DEM using the method of Song & Shan (Photogrammetric Eng. & Remote Sens., 75(3), 281-290)
 
-use parametersmod, only : i4,sp,dp,d2r => pir_sp
+use parametersmod, only : i2,i4,sp,dp,d2r => pir_sp
 use netcdfmod,     only : ncstat,handle_err
 use distmod,       only : sphdist
 use coordsmod,     only : index,parsecoords
 use utilitiesmod,  only : iminloc,imaxloc,overprint
-use outputmod,     only : genoutfile,putlonlat
+use outputmod,     only : genoutfile,putlonlat,writevar
 use netcdf
 
 implicit none
 
 real(sp), parameter :: minslope = 0.001  ! minimum slope for calculating aspect and CTI: 0.1% or 1/1000 m m-1 after Marthews et al (2015)
 
-character(100) :: infile
-character(100) :: outfile
+character(100) :: jobfile
+character(200) :: infile
+character(200) :: outfile
+character(200) :: logfile
 
 integer(i4) :: ifid
 integer(i4) :: ofid
@@ -52,6 +54,8 @@ real(sp), allocatable, dimension(:,:) :: curvature_profile
 real(sp), allocatable, dimension(:,:) :: curvature_plan
 real(sp), allocatable, dimension(:,:) :: curvature_tangent
 
+integer(i2), allocatable, dimension(:,:) :: ovar
+
 real(dp), dimension(8) :: snbr
 real(sp), dimension(8) :: dist
 real(sp), dimension(8) :: elev
@@ -78,6 +82,8 @@ real(sp), dimension(2) :: range_elv
 real(sp), dimension(2) :: range_flowacc
 
 real(sp) :: missing
+
+integer(i2), parameter :: imissing = -32768
 
 logical, dimension(8) :: nbr
 logical, dimension(8) :: ucell
@@ -157,6 +163,17 @@ real(sp) :: lnpixlen
 
 integer :: flowdir
 
+real(sp) :: sf_slope
+real(sp) :: ao_slope
+real(sp) :: sf_aspect
+real(sp) :: ao_aspect
+real(sp) :: sf_cti
+real(sp) :: ao_cti
+real(sp) :: sf_curv
+real(sp) :: ao_curv
+
+namelist  / joboptions /  infile,logfile
+
 ! --------
 ! neighbor node numbering convention used in Wilson and Gallant (Terrain Analysis, 2000) and in other papers
 
@@ -172,11 +189,15 @@ idx(8,:) = [ 0, 1]    ! north
 ! ---
 ! get command line arguments and open log file
 
-call getarg(1,infile)
+call getarg(1,jobfile)
 call getarg(2,coordstring)
 call getarg(3,outfile)
 
-open(99,file='highslope.log',status='unknown')
+open(10,file=jobfile,status='old')
+read(10,nml=joboptions)
+close(10)
+
+open(99,file=logfile,status='unknown')
 
 ! ---
 ! parse the coordinate string
@@ -340,6 +361,32 @@ if (ncstat/=nf90_noerr) call handle_err(ncstat)
 ncstat = nf90_inq_varid(ofid,'curvature_tangent',id_curvature_tangent)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
+! ---
+! get scale factor and add offsets
+
+ncstat = nf90_get_att(ofid,id_slope,'scale_factor',sf_slope)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_get_att(ofid,id_slope,'add_offset',ao_slope)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_get_att(ofid,id_aspect,'scale_factor',sf_aspect)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_get_att(ofid,id_aspect,'add_offset',ao_aspect)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_get_att(ofid,id_cti,'scale_factor',sf_cti)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_get_att(ofid,id_cti,'add_offset',ao_cti)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_get_att(ofid,id_curvature_profile,'scale_factor',sf_curv)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_get_att(ofid,id_curvature_profile,'add_offset',ao_curv)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 ! ---
 ! divide desired job up into blocks depending on the input chunksize
@@ -709,7 +756,7 @@ do j = 1,nblky
 
             ! final calculation of slope (Song and Shan, 2009)
 
-            slope(x0,y0) = w * Sd8 + (1._dp - w) * Sfd
+            slope(x0,y0) = atan(w * Sd8 + (1._dp - w) * Sfd)  ! converts m m-1 to radians for more efficient packing
 
             ! finite difference aspect
 
@@ -868,28 +915,101 @@ do j = 1,nblky
     
 !     write(0,*)'writing',srtx_o,srty_o,cntx,cnty
 
+!     allocate(ovar(cntx,cnty))
+
     call putlonlat(ofid,id_olon,id_olat,lon(1:cntx),lat(1:cnty),srtx_o,srty_o)
+
+    ! --
+    ! DEM
 
     ncstat = nf90_put_var(ofid,id_dem,dem(1:cntx,1:cnty),start=[srtx_o,srty_o],count=[cntx,cnty])
     if (ncstat/=nf90_noerr) call handle_err(ncstat)
+    
+    ! --
+    ! slope
 
-    ncstat = nf90_put_var(ofid,id_slope,slope(1:cntx,1:cnty),start=[srtx_o,srty_o],count=[cntx,cnty])
-    if (ncstat/=nf90_noerr) call handle_err(ncstat)
+    call writevar(ofid,'slope',slope(1:cntx,1:cnty),[srtx_o,srty_o])
 
-    ncstat = nf90_put_var(ofid,id_aspect,aspect(1:cntx,1:cnty),start=[srtx_o,srty_o],count=[cntx,cnty])
-    if (ncstat/=nf90_noerr) call handle_err(ncstat)
+!     where (slope(1:cntx,1:cnty) /= missing)
+!       ovar = nint((slope(1:cntx,1:cnty) - ao_slope) / sf_slope)
+!     elsewhere
+!       ovar = imissing
+!     end where
+!     
+!     ncstat = nf90_put_var(ofid,id_slope,ovar,start=[srtx_o,srty_o],count=[cntx,cnty])
+!     if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-    ncstat = nf90_put_var(ofid,id_cti,cti(1:cntx,1:cnty),start=[srtx_o,srty_o],count=[cntx,cnty])
-    if (ncstat/=nf90_noerr) call handle_err(ncstat)
+    ! --
+    ! aspect
 
-    ncstat = nf90_put_var(ofid,id_curvature_profile,curvature_profile(1:cntx,1:cnty),start=[srtx_o,srty_o],count=[cntx,cnty])
-    if (ncstat/=nf90_noerr) call handle_err(ncstat)
+    call writevar(ofid,'aspect',aspect(1:cntx,1:cnty),[srtx_o,srty_o])
 
-    ncstat = nf90_put_var(ofid,id_curvature_plan,curvature_plan(1:cntx,1:cnty),start=[srtx_o,srty_o],count=[cntx,cnty])
-    if (ncstat/=nf90_noerr) call handle_err(ncstat)
+!     where (aspect(1:cntx,1:cnty) /= missing)
+!       ovar = nint((aspect(1:cntx,1:cnty) - ao_aspect) / sf_aspect)
+!     elsewhere
+!       ovar = imissing
+!     end where
+! 
+!     ncstat = nf90_put_var(ofid,id_aspect,ovar,start=[srtx_o,srty_o],count=[cntx,cnty])
+!     if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-    ncstat = nf90_put_var(ofid,id_curvature_tangent,curvature_tangent(1:cntx,1:cnty),start=[srtx_o,srty_o],count=[cntx,cnty])
-    if (ncstat/=nf90_noerr) call handle_err(ncstat)
+    ! --
+    ! cti
+
+    call writevar(ofid,'cti',cti(1:cntx,1:cnty),[srtx_o,srty_o])
+    
+!     where (cti(1:cntx,1:cnty) /= missing)
+!       ovar = nint((cti(1:cntx,1:cnty) - ao_cti) / sf_cti)
+!     elsewhere
+!       ovar = imissing
+!     end where
+! 
+!     ncstat = nf90_put_var(ofid,id_cti,ovar,start=[srtx_o,srty_o],count=[cntx,cnty])
+!     if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+    ! --
+    ! curv prof
+
+    call writevar(ofid,'curvature_profile',curvature_profile(1:cntx,1:cnty),[srtx_o,srty_o])
+
+!     where (curvature_profile(1:cntx,1:cnty) /= missing)
+!       ovar = nint((curvature_profile(1:cntx,1:cnty) - ao_curv) / sf_curv)
+!     elsewhere
+!       ovar = imissing
+!     end where
+! 
+!     ncstat = nf90_put_var(ofid,id_curvature_profile,ovar,start=[srtx_o,srty_o],count=[cntx,cnty])
+!     if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+    ! --
+    ! curv plan
+    
+    call writevar(ofid,'curvature_plan',curvature_plan(1:cntx,1:cnty),[srtx_o,srty_o])
+
+!     where (curvature_plan(1:cntx,1:cnty) /= missing)
+!       ovar = nint((curvature_plan(1:cntx,1:cnty) - ao_curv) / sf_curv)
+!     elsewhere
+!       ovar = imissing
+!     end where
+! 
+!     ncstat = nf90_put_var(ofid,id_curvature_plan,ovar,start=[srtx_o,srty_o],count=[cntx,cnty])
+!     if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+    ! --
+    ! curv tan
+
+    call writevar(ofid,'curvature_tangent',curvature_tangent(1:cntx,1:cnty),[srtx_o,srty_o])
+
+!     where (curvature_tangent(1:cntx,1:cnty) /= missing)
+!       ovar = nint((curvature_tangent(1:cntx,1:cnty) - ao_curv) / sf_curv)
+!     elsewhere
+!       ovar = imissing
+!     end where
+! 
+!     ncstat = nf90_put_var(ofid,id_curvature_tangent,ovar,start=[srtx_o,srty_o],count=[cntx,cnty])
+!     if (ncstat/=nf90_noerr) call handle_err(ncstat)
+!     
+!     deallocate(ovar)
 
     ! write(0,*)'done'
 
