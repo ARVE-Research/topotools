@@ -4,12 +4,12 @@ use parametersmod, only : i2,i4,sp,dp
 
 implicit none
 
-integer(i4), parameter :: nclasses_slope  = 14
-integer(i4), parameter :: nclasses_aspect = 8
-integer(i4), parameter :: nclasses_cti    = 13
-integer(i4), parameter :: nclasses_hand   = 11
+integer, parameter :: nclasses_slope  = 14
+integer, parameter :: nclasses_aspect = 8
+integer, parameter :: nclasses_cti    = 13
+integer, parameter :: nclasses_hand   = 11
 
-!------------------------------------------------
+! ------------------------------------------------
 
 type classbin
   real(sp), dimension(nclasses_slope)  :: slope_bin
@@ -18,7 +18,7 @@ type classbin
   real(sp), dimension(nclasses_hand)   :: hand_bin
 end type classbin
 
-!------------------------------------------------
+! ------------------------------------------------
 
 type statvals
   real(sp) :: elev_med
@@ -38,11 +38,11 @@ type statvals
   real(sp), dimension(nclasses_cti)    :: classfrac_hand
 end type statvals
 
-!-------------------------------------------------------------------------------
+! -------------------------------------------------------------------------------
 
 contains
 
-!-------------------------------------------------------------------------------
+! -------------------------------------------------------------------------------
 
 subroutine calcstats(area,elev,slope,cti,hand,stats,llim)
 
@@ -71,7 +71,7 @@ real(sp) :: validarea
 
 integer :: i
 
-!---
+! ---
 
 xlen = size(elev,dim=1)
 ylen = size(elev,dim=2)
@@ -94,14 +94,14 @@ areavect = pack(area,mask=valid)
 
 validarea = sum(areavect)
 
-!areafrac-----------
+! areafrac-----------
 
 stats%areafrac = validarea / sum(area)
 
-if (all(valid)) stats%areafrac = 1. !Adjust for rounding error
+if (all(valid)) stats%areafrac = 1. ! Adjust for rounding error
 
 
-!elevation-----------
+! elevation-----------
 
 blockvect = pack(elev,mask=valid)
 
@@ -109,7 +109,7 @@ stats%elev_med = median(blockvect)
 
 stats%elev_std = 10.*stdev(blockvect)
 
-!slope-----------
+! slope-----------
 
 blockvect = pack(slope,mask=valid)
 
@@ -117,24 +117,24 @@ stats%slope_med = median(blockvect)
 
 stats%slope_std = stdev(blockvect)
 
-  !calculate slope classes
+  ! calculate slope classes
 
-  !zero slope
+  ! zero slope
 
   stats%classfrac_slope(1) = sum(areavect,mask=blockvect == 0.) / validarea
 
-  !all other classes
+  ! all other classes
 
   do i = 2,nclasses_slope-1
     stats%classfrac_slope(i) = sum(areavect,mask=blockvect > llim%slope_bin(i) .and. blockvect <= llim%slope_bin(i+1)) / validarea
   end do
 
-  !top class
+  ! top class
 
   i=nclasses_slope
   stats%classfrac_slope(i) = sum(areavect,mask=blockvect > llim%slope_bin(i)) / validarea
 
-  !correct for rounding error
+  ! correct for rounding error
 
   stats%classfrac_slope = min(1.,stats%classfrac_slope)
 
@@ -142,7 +142,7 @@ stats%slope_std = stdev(blockvect)
 deallocate(blockvect)
 
 
-!cti-----------
+! cti-----------
 
 nv = count(cti /= missing_sp)
 
@@ -160,11 +160,11 @@ stats%cti_med = median(blockvect)
 
 stats%cti_std = stdev(blockvect)
 
-  !first cti class
+  ! first cti class
 
   stats%classfrac_cti(1) = sum(areavect,mask=blockvect >= 0. .and. blockvect <= llim%hand_bin(1)) / validarea
 
-  !all other classes
+  ! all other classes
 
   do i = 2,nclasses_cti-1
     stats%classfrac_cti(i) = sum(areavect,mask=blockvect > llim%cti_bin(i-1) .and. blockvect <= llim%cti_bin(i)) / validarea
@@ -174,7 +174,7 @@ stats%cti_std = stdev(blockvect)
 
 deallocate(blockvect)
 
-!hand-----------
+! hand-----------
 
 nv = count(hand /= missing_sp)
 
@@ -192,11 +192,11 @@ stats%hand_med = median(blockvect)
 
 stats%hand_std = stdev(blockvect)
 
-  !first hand class
+  ! first hand class
 
   stats%classfrac_hand(1) = sum(areavect,mask=blockvect >= 0. .and. blockvect <= llim%hand_bin(1)) / validarea
 
-  !all other classes
+  ! all other classes
 
   do i = 2, nclasses_hand-1
     stats%classfrac_hand(i) = sum(areavect,mask=blockvect > llim%hand_bin(i-1) .and. blockvect <= llim%hand_bin(i)) / validarea
@@ -207,7 +207,7 @@ stats%hand_std = stdev(blockvect)
 
 end subroutine calcstats
 
-!-------------------------------------------------------------------------------
+! -------------------------------------------------------------------------------
 
 subroutine calcstats_aspect(area,elev,slope,aspect,cti,hand,stats,llim)
 
@@ -225,7 +225,7 @@ real(sp), dimension(:,:), intent(in)  :: hand
 type(classbin),           intent(in)  :: llim
 type(statvals),           intent(out) :: stats
 
-!--
+! --
 
 logical,  allocatable, dimension(:,:) :: valid
 real(sp), allocatable, dimension(:)   :: blockvect
@@ -239,12 +239,14 @@ real(sp) :: validarea
 
 integer :: i
 
-!--
+! --
 
 xlen = size(elev,dim=1)
 ylen = size(elev,dim=2)
 
 nv = count(elev /= missing_sp)
+
+! write(0,*)'elv valid',nv
 
 allocate(blockvect(nv))
 allocate(areavect(nv))
@@ -261,14 +263,15 @@ areavect = pack(area,mask=valid)
 
 validarea = sum(areavect)
 
-!areafrac-----------
+! -----------
+! areafrac
 
 stats%areafrac = validarea / sum(area)
 
 if (all(valid)) stats%areafrac = 1.
 
-
-!elevation-----------
+! -----------
+! elevation
 
 blockvect = pack(elev,mask=valid)
 
@@ -276,7 +279,8 @@ stats%elev_med = median(blockvect)
 
 stats%elev_std = 10.*stdev(blockvect)
 
-!slope-----------
+! -----------
+! slope
 
 blockvect = pack(slope,mask=valid)
 
@@ -284,35 +288,36 @@ stats%slope_med = median(blockvect)
 
 stats%slope_std = stdev(blockvect)
 
-  !calculate slope classes
+! calculate slope classes
 
-  !zero slope
+! zero slope
 
-  stats%classfrac_slope(1) = sum(areavect,mask=blockvect == 0.) / validarea
+stats%classfrac_slope(1) = sum(areavect,mask=blockvect == 0.) / validarea
 
-  !all other classes
+! all other classes
 
-  do i = 2,nclasses_slope-1
-    stats%classfrac_slope(i) = sum(areavect,mask=blockvect > llim%slope_bin(i) .and. blockvect <= llim%slope_bin(i+1)) / validarea
-  end do
+do i = 2,nclasses_slope-1
+  stats%classfrac_slope(i) = sum(areavect,mask=blockvect > llim%slope_bin(i) .and. blockvect <= llim%slope_bin(i+1)) / validarea
+end do
 
-  !top class
+! top class
 
-  i=nclasses_slope
-  stats%classfrac_slope(i) = sum(areavect,mask=blockvect > llim%slope_bin(i)) / validarea
+i = nclasses_slope
 
-  !correct for rounding error
+stats%classfrac_slope(i) = sum(areavect,mask=blockvect > llim%slope_bin(i)) / validarea
 
-  stats%classfrac_slope = min(1.,stats%classfrac_slope)
+! correct for rounding error
 
+stats%classfrac_slope = min(1.,stats%classfrac_slope)
 
 deallocate(blockvect)
 
-
-
-!aspect-----------
+! -----------
+! aspect
 
 nv = count(aspect /= missing_sp)
+
+! write(0,*)'asp valid',nv
 
 allocate(blockvect(nv))
 
@@ -328,36 +333,37 @@ areavect = pack(area,mask=valid)
 
 validarea = sum(areavect)
 
-!write(0,*) 'valid aspect:',  nv
-!write(0,*) 'aspect values:', aspect
-!write(0,*) 'valid area: ', validarea
+! write(0,*) 'valid aspect:',  nv
+! write(0,*) 'aspect values:', aspect
+! write(0,*) 'valid area: ', validarea
 
 stats%aspect_med = circle_mean(blockvect)
 
 stats%aspect_std = circle_stdev(blockvect)
 
+! first aspect class
 
-  !first aspect class
+stats%classfrac_aspect(1) = (sum(areavect,mask=blockvect >= 0. .and. blockvect <= llim%aspect_bin(1)) &
+                            + sum(areavect,mask=blockvect > llim%aspect_bin(8) .and. blockvect <= 360.)) / validarea
 
-  stats%classfrac_aspect(1) = (sum(areavect,mask=blockvect >= 0. .and. blockvect <= llim%aspect_bin(1)) &
-                              + sum(areavect,mask=blockvect > llim%aspect_bin(8) .and. blockvect <= 360.)) / validarea
+! all other classes
 
-  !all other classes
+do i = 2,nclasses_aspect
+  stats%classfrac_aspect(i) = sum(areavect,mask=blockvect > llim%aspect_bin(i-1) .and. blockvect <= llim%aspect_bin(i)) / validarea
+end do
 
-  do i = 2,nclasses_aspect
-    stats%classfrac_aspect(i) = sum(areavect,mask=blockvect > llim%aspect_bin(i-1) &
-                              .and. blockvect <= llim%aspect_bin(i)) / validarea
-  end do
+! correct for rounding error
 
-  !correct for rounding error
-
-  stats%classfrac_slope = min(360.,stats%classfrac_slope)
+stats%classfrac_slope = min(360.,stats%classfrac_slope)
 
 deallocate(blockvect)
 
-!cti-----------
+! -----------
+! cti
 
 nv = count(cti /= missing_sp)
+
+! write(0,*)'cti valid',nv
 
 where (cti /= missing_sp)
   valid = .true.
@@ -369,30 +375,36 @@ allocate(blockvect(nv))
 
 blockvect = pack(cti,mask=valid)
 
-stats%cti_med = median(blockvect)
+areavect = pack(area,mask=valid)
 
-!print*, '                 '
-!print*, nv, blockvect, slope
+validarea = sum(areavect)
+
+stats%cti_med = median(blockvect)
 
 stats%cti_std = stdev(blockvect)
 
-  !first cti class
+! first cti class
 
-  stats%classfrac_cti(1) = sum(areavect,mask=blockvect >= 0. .and. blockvect <= llim%cti_bin(1)) / validarea
+stats%classfrac_cti(1) = sum(areavect,mask=blockvect >= 0. .and. blockvect <= llim%cti_bin(1)) / validarea
 
-  !all other classes
+! all other classes
 
-  do i = 2,nclasses_cti-1
-    stats%classfrac_cti(i) = sum(areavect,mask=blockvect > llim%cti_bin(i-1) .and. blockvect <= llim%cti_bin(i)) / validarea
-  end do
+do i = 2,nclasses_cti-1
+  stats%classfrac_cti(i) = sum(areavect,mask=blockvect > llim%cti_bin(i-1) .and. blockvect <= llim%cti_bin(i)) / validarea
+end do
 
-  stats%classfrac_cti(13) = sum(areavect,mask=blockvect > llim%cti_bin(12)) / validarea
+i = nclasses_cti
+
+stats%classfrac_cti(i) = sum(areavect,mask=blockvect > llim%cti_bin(i)) / validarea
 
 deallocate(blockvect)
 
-!hand-----------
+! -----------
+! hand
 
 nv = count(hand /= missing_sp)
+
+! write(0,*)'hnd valid',nv
 
 where (hand /= missing_sp)
   valid = .true.
@@ -404,25 +416,38 @@ allocate(blockvect(nv))
 
 blockvect = pack(hand,mask=valid)
 
+areavect = pack(area,mask=valid)
+
+validarea = sum(areavect)
+
 stats%hand_med = median(blockvect)
 
 stats%hand_std = stdev(blockvect)
 
-  !first hand class
+! first hand class
 
-  stats%classfrac_hand(1) = sum(areavect,mask=blockvect >= 0. .and. blockvect <= llim%hand_bin(1)) / validarea
+stats%classfrac_hand(1) = sum(areavect,mask=blockvect >= 0. .and. blockvect <= llim%hand_bin(1)) / validarea
 
-  !all other classes
+! all other classes
 
-  do i = 2, nclasses_hand-1
-    stats%classfrac_hand(i) = sum(areavect,mask=blockvect > llim%hand_bin(i-1) .and. blockvect <= llim%hand_bin(i)) / validarea
-  end do
+do i = 2, nclasses_hand-1
+  stats%classfrac_hand(i) = sum(areavect,mask=blockvect > llim%hand_bin(i-1) .and. blockvect <= llim%hand_bin(i)) / validarea
+end do
 
-  stats%classfrac_hand(11) = sum(areavect,mask=blockvect > llim%hand_bin(10)) / validarea
+i = nclasses_hand
 
+stats%classfrac_hand(i) = sum(areavect,mask=blockvect > llim%hand_bin(i)) / validarea
+
+if (any(stats%classfrac_hand > 1.)) then
+do i = 1,nclasses_hand
+  write(0,*)i,stats%classfrac_hand(i)
+end do
+end if
+
+! ---
 
 end subroutine calcstats_aspect
 
-!-------------------------------------------------------------------------------
+! -------------------------------------------------------------------------------
 
 end module calcstatsmod

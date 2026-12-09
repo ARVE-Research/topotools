@@ -21,7 +21,7 @@ real(dp), parameter :: pi_dp = 3.14159265358979323846_dp
 real(dp), parameter :: pir_dp = pi_dp / 180._dp
 real(sp), parameter :: pir_sp = pi_sp / 180._sp
 
-integer(i2) :: missing_i2
-real(sp)    :: missing_sp
+integer(i2), parameter :: missing_i2 = -32768
+real(sp),    parameter :: missing_sp =  -9999.
 
 end module parametersmod

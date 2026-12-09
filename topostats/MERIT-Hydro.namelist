@@ -1,0 +1,5 @@
+&joboptions
+!  demfile   = '/home/remote/hku_panfs/home/terraces/datasets/topography/MERIT-Hydro/MERIT-Hydro.nc'
+  demfile   = '/home/remote/terraces/datasets/topography/topotools/calcslope/MERIT-Hydro_clip.nc'
+  slopefile = '/home/remote/terraces/datasets/topography/topotools/calcslope/MERIT-Hydro_slope.nc'
+/

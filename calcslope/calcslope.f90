@@ -6,7 +6,7 @@ program calcslope
 
 ! slopes from a 3" DEM using the method of Song & Shan (Photogrammetric Eng. & Remote Sens., 75(3), 281-290)
 
-use parametersmod, only : i2,i4,sp,dp,d2r => pir_sp
+use parametersmod, only : i2,i4,sp,dp,d2r => pir_sp,missing_i2
 use netcdfmod,     only : ncstat,handle_err
 use distmod,       only : sphdist
 use coordsmod,     only : index,parsecoords
@@ -19,7 +19,7 @@ implicit none
 real(sp), parameter :: minslope = 0.001  ! minimum slope for calculating aspect and CTI: 0.1% or 1/1000 m m-1 after Marthews et al (2015)
 
 character(100) :: jobfile
-character(200) :: infile
+character(200) :: demfile
 character(200) :: outfile
 character(200) :: logfile
 
@@ -39,10 +39,11 @@ integer :: id_dem
 real(dp), allocatable, dimension(:)   :: all_lon
 real(dp), allocatable, dimension(:)   :: lon
 real(dp), allocatable, dimension(:)   :: lat
+
 real(sp), allocatable, dimension(:,:) :: dem
 real(sp), allocatable, dimension(:,:) :: flowacc
-real(sp), allocatable, dimension(:,:) :: slope
-real(sp), allocatable, dimension(:,:) :: aspect
+real(sp), allocatable, dimension(:,:) :: slope     ! (radians)
+real(sp), allocatable, dimension(:,:) :: aspect    ! (degrees, N = ?)
 real(sp), allocatable, dimension(:,:) :: cti
 real(sp), allocatable, dimension(:,:) :: curvature_profile
 real(sp), allocatable, dimension(:,:) :: curvature_plan
@@ -75,12 +76,13 @@ real(sp), dimension(8) :: dz
 real(sp), dimension(2) :: range_elv
 real(sp), dimension(2) :: range_flowacc
 
-real(sp) :: missing
+real(sp) :: missing_sp
 
-integer(i2), parameter :: imissing = -32768
 
 logical, dimension(8) :: nbr
 logical, dimension(8) :: ucell
+
+real(sp) :: slopem  ! slope (m m-1)
 
 real(dp) :: dzdxc
 real(dp) :: dzdyc
@@ -166,7 +168,7 @@ real(sp) :: ao_cti
 real(sp) :: sf_curv
 real(sp) :: ao_curv
 
-namelist  / joboptions /  infile,logfile
+namelist  / joboptions /  demfile,logfile
 
 ! --------
 ! neighbor node numbering convention used in Wilson and Gallant (Terrain Analysis, 2000) and in other papers
@@ -200,7 +202,7 @@ call parsecoords(coordstring,id)
 
 ! ---
 
-ncstat = nf90_open(infile,nf90_nowrite,ifid)
+ncstat = nf90_open(demfile,nf90_nowrite,ifid)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 ! ---
@@ -217,7 +219,7 @@ if (ncstat/=nf90_noerr) call handle_err(ncstat)
 ncstat = nf90_inquire_dimension(ifid,dimid,len=ylen)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-write(0,*)'infile size: ',xlen,ylen
+write(0,*)'demfile size: ',xlen,ylen
 
 ! ---
 
@@ -295,7 +297,7 @@ deallocate(lat)
 ncstat = nf90_inq_varid(ifid,'elv',zvarid)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-ncstat = nf90_get_att(ifid,zvarid,'missing_value',missing)
+ncstat = nf90_get_att(ifid,zvarid,'missing_value',missing_sp)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 ncstat = nf90_get_att(ifid,zvarid,'valid_range',range_elv)
@@ -472,9 +474,9 @@ do j = 1,nblky
 
     end if
 
-    where (dem < range_elv(1)) dem = missing
+    where (dem < range_elv(1)) dem = missing_sp
 
-    if (all(dem == missing)) then
+    if (all(dem == missing_sp)) then
 
       call putlonlat(ofid,id_olon,id_olat,lon(1:blklenx),lat(1:blkleny),srtx_o,srty_o)
 
@@ -487,16 +489,16 @@ do j = 1,nblky
     ncstat = nf90_get_var(ifid,favarid,flowacc,start=[srtx,srty])
     if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-    slope  = missing
-    aspect = missing
-    cti = missing
-    curvature_profile = missing
-    curvature_plan = missing
-    curvature_tangent = missing
+    slope  = missing_sp
+    aspect = missing_sp
+    cti = missing_sp
+    curvature_profile = missing_sp
+    curvature_plan = missing_sp
+    curvature_tangent = missing_sp
 
     ! calculate slopes in the block that is in the center of the superblock
 
-    ! $OMP PARALLEL DEFAULT(PRIVATE) SHARED(blklenx,blkleny,missing,dem,idx,slope,aspect,flowacc,cti,curvature_profile,curvature_plan,curvature_tangent,lon,lat,chunk)
+    ! $OMP PARALLEL DEFAULT(PRIVATE) SHARED(blklenx,blkleny,missing_sp,dem,idx,slope,aspect,flowacc,cti,curvature_profile,curvature_plan,curvature_tangent,lon,lat,chunk)
     ! $OMP DO SCHEDULE(DYNAMIC,chunk)
 
     cntx = min(blklenx,1 + id%countx - srtx_o)
@@ -509,10 +511,12 @@ do j = 1,nblky
       
         ! write(0,*)x0,y0
 
-        if (dem(x0,y0) == missing) then
-          write(0,*)x0,y0,'no DEM'
-          cycle
-        end if
+        if (dem(x0,y0) == missing_sp) cycle
+
+!         if (dem(x0,y0) == missing_sp) then
+!           write(0,*)x0,y0,'no DEM'
+!           cycle
+!         end if
 
         ll0 = [lon(x0),lat(y0)]
 
@@ -532,7 +536,7 @@ do j = 1,nblky
 
 !         if (all(nsf)) then  ! all cells have the same elevation as center pixel - slope zero
 ! 
-!           slope(x0,y0) = 0.
+!           slopem = 0.
 ! 
 !           cycle
 ! 
@@ -543,7 +547,7 @@ do j = 1,nblky
             x = x0 + idx(n,1)
             y = y0 + idx(n,2)
 
-            if (dem(x,y) == missing) then    ! or otherwise missing neighbor
+            if (dem(x,y) == missing_sp) then    ! or otherwise missing_sp neighbor
 
               nbr(n) = .false.
 
@@ -672,19 +676,19 @@ do j = 1,nblky
 
           if (sum(ddz) == 0._dp) then
 
-            slope(x0,y0) = Sd8 ! Sd8 = 0 if land is flat, which is the case for inland waterbodies
+            slopem = Sd8 ! Sd8 = 0 if land is flat, which is the case for inland waterbodies
 
-            if(slope(x0,y0) == 0.) then
+            if(slopem == 0.) then
 
-              curvature_profile(x0,y0) = missing
-              curvature_plan(x0,y0)    = missing
-              curvature_tangent(x0,y0) = missing
+              curvature_profile(x0,y0) = missing_sp
+              curvature_plan(x0,y0)    = missing_sp
+              curvature_tangent(x0,y0) = missing_sp
 
             end if
 
-            if (slope(x0,y0) > minslope) then
+            if (slopem > minslope) then
 
-              aspect(x0,y0) = Ad8  ! Aspect will remain "missing" if slope(x0,y0) < minslope,
+              aspect(x0,y0) = Ad8  ! Aspect will remain "missing_sp" if slopem < minslope,
 
             end if
 
@@ -700,11 +704,11 @@ do j = 1,nblky
 
             ! final calculation of slope (Song and Shan, 2009)
 
-            slope(x0,y0) = atan(w * Sd8 + (1._dp - w) * Sfd)  ! converts m m-1 to radians for more efficient packing
+            slopem = w * Sd8 + (1._dp - w) * Sfd  ! converts m m-1 to radians for more efficient packing
 
             ! finite difference aspect
 
-            if (slope(x0,y0) > minslope) then
+            if (slopem > minslope) then
 
               if (dzdxc == 0.) then ! Avoid returning NaN
 
@@ -722,25 +726,24 @@ do j = 1,nblky
 
           end if
 
-
         else  ! missing some neighbor gridcells
 
-          slope(x0,y0) = Sd8
+          slopem = Sd8
 
           aspect(x0,y0) = Ad8
 
-          curvature_profile(x0,y0) = missing
-          curvature_plan(x0,y0)    = missing
-          curvature_tangent(x0,y0) = missing
+          curvature_profile(x0,y0) = missing_sp
+          curvature_plan(x0,y0)    = missing_sp
+          curvature_tangent(x0,y0) = missing_sp
 
         end if
 
         ! Avoid unphysically large values for curvature when slope is extremely small
-        if (slope(x0,y0) < minslope) then
+        if (slopem < minslope) then
 
-          curvature_profile(x0,y0) = missing
-          curvature_plan(x0,y0)    = missing
-          curvature_tangent(x0,y0) = missing
+          curvature_profile(x0,y0) = missing_sp
+          curvature_plan(x0,y0)    = missing_sp
+          curvature_tangent(x0,y0) = missing_sp
 
         end if
 
@@ -782,7 +785,7 @@ do j = 1,nblky
 
           else
 
-           cti(x0,y0) = missing
+           cti(x0,y0) = missing_sp
 
           end if
 
@@ -828,25 +831,31 @@ do j = 1,nblky
 
           else
 
-            cti(x0,y0) = missing
+            cti(x0,y0) = missing_sp
 
           end if
 
           ! print *, cti(x0,y0)
 
         end if
+        
+        ! note points with very steep slope (m m-1)
 
-        if (slope(x0,y0) > 4.) then
+        if (slopem > 4.) then
 
-          write(99,'(2f15.10,2i8,f9.4,9i5)')ll0,x0+srtx-1,y0+srty-1,slope(x0,y0),dem(x0,y0),elev
+          write(99,'(2f15.10,2i8,f9.4,9f7.1)')ll0,x0+srtx-1,y0+srty-1,slopem,dem(x0,y0),elev
 
         end if
+
+        ! convert slope from m m-1 to radians (for more efficient packing)
+
+        slope(x0,y0) = atan(slopem)
 
         ! write(0,*)'D8 slope',Sd8
         ! write(0,*)'FD slope',Sfd
         ! write(0,*)'D8 aspect',Ad8
         ! write(0,*)'FD aspect',Afd
-        ! write(0,*)'final slope ',slope(x0,y0)
+        ! write(0,*)'final slope ',slopem
         ! write(0,*)'final aspect',aspect(x0,y0)
         
       end do    ! block x
@@ -865,7 +874,7 @@ do j = 1,nblky
     ncstat = nf90_put_var(ofid,id_dem,dem(1:cntx,1:cnty),start=[srtx_o,srty_o],count=[cntx,cnty])
     if (ncstat/=nf90_noerr) call handle_err(ncstat)
     
-    ! other variables
+    ! other variables are packed into shorts in the writevar subroutine
 
     call writevar(ofid,'slope',slope(1:cntx,1:cnty),[srtx_o,srty_o])
 
@@ -886,14 +895,15 @@ write(0,*)
 
 close(99)
 
+ncstat = nf90_put_att(ofid,nf90_global,'source_DEM',trim(demfile))
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
 ncstat = nf90_close(ifid)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 ncstat = nf90_close(ofid)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-write(0,*) ' '
-write(0,*) '   Done!   '
-write(0,*) ' '
+write(0,*)' Done!'
 
 end program calcslope

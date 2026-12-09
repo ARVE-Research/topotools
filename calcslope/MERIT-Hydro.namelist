@@ -1,0 +1,4 @@
+&joboptions
+  infile  = '/home/remote/hku_panfs/home/terraces/datasets/topography/MERIT-Hydro/MERIT-Hydro.nc'
+  logfile = 'highslope.log'
+/
