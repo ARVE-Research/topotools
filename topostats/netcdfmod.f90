@@ -233,7 +233,10 @@ if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 ! elevation (lon,lat)
 
-ncstat = nf90_def_var(ofid,'elev',nf90_float,dimids(1:2),varid,chunksizes=chunks(1:2),deflate_level=1,shuffle=.true.)
+scale_factor = 0.5
+add_offset   = 0.
+
+ncstat = nf90_def_var(ofid,'elev',nf90_short,dimids(1:2),varid,chunksizes=chunks(1:2),deflate_level=1,shuffle=.true.)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 ncstat = nf90_put_att(ofid,varid,'long_name','median elevation above mean sea level')
@@ -242,10 +245,19 @@ if (ncstat/=nf90_noerr) call handle_err(ncstat)
 ncstat = nf90_put_att(ofid,varid,'units','m')
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-ncstat = nf90_put_att(ofid,varid,'missing_value',missing_sp)
+ncstat = nf90_put_att(ofid,varid,'scale_factor',scale_factor)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-ncstat = nf90_put_att(ofid,varid,'_FillValue',missing_sp)
+ncstat = nf90_put_att(ofid,varid,'add_offset',add_offset)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'missing_value',missing_i2)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'_FillValue',missing_i2)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'actual_range',[9999.,-9999.])
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 ! ----

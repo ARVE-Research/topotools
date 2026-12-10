@@ -47,7 +47,7 @@ contains
 
 ! -------------------------------------------------------------------------------
 
-subroutine calcstats(area,elev,slope,aspect,cti,hand,stats,llim)
+subroutine calcstats(area,elev,slope,aspect,cti,hand,llim,stats)
 
 use parametersmod, only : sp,missing => missing_sp
 
@@ -232,9 +232,11 @@ logical, optional,        intent(in)  :: circle
 
 ! local variable
 
-logical :: docircle = .false.
+logical :: docircle
 
 ! ---
+
+docircle = .false.
 
 if (present(circle)) docircle = circle
 

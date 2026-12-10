@@ -33,12 +33,12 @@ function median_i2(vals)
 
   implicit none
 
-  integer(i2), dimension(:) :: vals
-  integer(i2) :: median_i2
+  integer(i2), dimension(:), intent(in) :: vals
+  integer(i2)                           :: median_i2
 
   ! --
 
-  median_i2 = nint(median_sp(real(vals)))
+  median_i2 = nint(median_sp(real(vals)),i2)
 
 end function median_i2
 
@@ -46,39 +46,39 @@ end function median_i2
 
 function median_sp(vals)
 
-  use parametersmod, only : i4,sp
-  use sortmod,       only : sort
+use parametersmod, only : sp
+use sortmod,       only : sort
 
-  implicit none
+implicit none
 
-  real(sp), dimension(:)  :: vals
-  real(sp) :: median_sp
+real(sp), dimension(:)  :: vals
+real(sp)                :: median_sp
 
-  integer(i4) :: n
-  integer(i4) :: i
+integer :: n
+integer :: i
 
-  ! --
+! ---
 
-  n = size(vals)
+n = size(vals)
 
-  i = 1 + n / 2
+i = 1 + n / 2
 
-  call sort(vals)
+call sort(vals)
 
-  if (mod(n,2) == 1) then ! there are a odd number of values
+if (mod(n,2) == 1) then ! there are a odd number of values
 
-    median_sp = vals(i)
+  median_sp = vals(i)
 
-  else if (i > 1) then
+else if (i > 1) then
 
-    median_sp = 0.5 * (vals(i-1) + vals(i))
-    
-  else 
+  median_sp = 0.5 * (vals(i-1) + vals(i))
   
-    write(0,*)'something weird is going on',n,i
-    stop
+else 
 
-  end if
+  write(0,*)'something weird is going on',n,i
+  stop
+
+end if
 
 end function median_sp
 
@@ -86,16 +86,16 @@ end function median_sp
 
 function stdev_i2(vals)
 
-  use parametersmod, only : i2,sp
+use parametersmod, only : i2,sp
 
-  implicit none
+implicit none
 
-  integer(i2), dimension(:), intent(in)  :: vals
-  integer(i2) :: stdev_i2
+integer(i2), dimension(:), intent(in)  :: vals
+integer(i2)                            :: stdev_i2
 
-  ! --
+! --
 
-  stdev_i2 = nint(stdev_sp(real(vals)))
+stdev_i2 = nint(stdev_sp(real(vals)),i2)
 
 end function stdev_i2
 
@@ -103,27 +103,27 @@ end function stdev_i2
 
 function stdev_sp(vals)
 
-  use parametersmod, only : i4,sp
+use parametersmod, only : i4,sp
 
-  implicit none
+implicit none
 
-  real(sp), dimension(:), intent(in)  :: vals
-  real(sp) :: stdev_sp
+real(sp), dimension(:), intent(in)  :: vals
+real(sp) :: stdev_sp
 
-  integer(i4) :: n
+integer :: n
 
-  real(sp) :: rn
-  real(sp) :: mean
+real(sp) :: rn
+real(sp) :: mean
 
-  ! --
+! --
 
-  n = size(vals)
+n = size(vals)
 
-  rn = 1. / real(n)
+rn = 1. / real(n)
 
-  mean = rn * sum(vals)
+mean = rn * sum(vals)
 
-  stdev_sp = sqrt(rn * sum((vals - mean)**2))
+stdev_sp = sqrt(rn * sum((vals - mean)**2))
 
 end function stdev_sp
 

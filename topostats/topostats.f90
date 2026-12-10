@@ -379,8 +379,6 @@ do y = 1,nblock_out(2)
     ncstat = nf90_get_var(sfid,yvarid,lat,start=[starty])
     if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-    call readvar(dfid,'hand',[startx,starty],hand_in)
-
     call readvar(sfid,'elev',[startx,starty],elev_in)
 
     call readvar(sfid,'slope',[startx,starty],slope_in)
@@ -388,6 +386,8 @@ do y = 1,nblock_out(2)
     call readvar(sfid,'aspect',[startx,starty],aspect_in)
 
     call readvar(sfid,'cti',[startx,starty],cti_in)
+
+    call readvar(dfid,'hand',[startx,starty],hand_in)
 
     ! ---
 
@@ -422,18 +422,8 @@ do y = 1,nblock_out(2)
 
         if (all(elev_in(p:q,r:s) == missing_sp)) cycle
 
-        call calcstats(area(p:q,r:s),elev_in(p:q,r:s),slope_in(p:q,r:s),aspect_in(p:q,r:s),cti_in(p:q,r:s),hand_in(p:q,r:s),stats(m,n),llim)
-
-!         if (all(aspect_in(p:q,r:s) == missing_sp)) then
-!   
-!           ! Avoid floating invalid in std_dev calculation; aspect is set to missing in this subroutine
-! 
-!           call calcstats(area(p:q,r:s),elev_in(p:q,r:s),slope_in(p:q,r:s),cti_in(p:q,r:s),hand_in(p:q,r:s),stats(m,n),llim) 
-! 
-!         else
-! 
-!         end if
-
+        call calcstats(area(p:q,r:s),elev_in(p:q,r:s),slope_in(p:q,r:s),aspect_in(p:q,r:s),cti_in(p:q,r:s),hand_in(p:q,r:s),llim,stats(m,n))
+        
       end do
     end do
 
