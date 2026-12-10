@@ -60,6 +60,7 @@ function median_sp(vals)
   ! --
 
   n = size(vals)
+
   i = 1 + n / 2
 
   call sort(vals)
@@ -68,9 +69,14 @@ function median_sp(vals)
 
     median_sp = vals(i)
 
-  else
+  else if (i > 1) then
 
     median_sp = 0.5 * (vals(i-1) + vals(i))
+    
+  else 
+  
+    write(0,*)'something weird is going on',n,i
+    stop
 
   end if
 

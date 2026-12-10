@@ -243,48 +243,18 @@ ncstat = nf90_put_att(ofid,varid,'actual_range',[9999.,-9999.])
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 ! ----
-! curvature_profile (lon,lat)
+! height above nearest drainage HAND (lon,lat)
 
-scale_factor = 0.0002
-add_offset   = 0. 
+scale_factor = 0.1
+add_offset   = scale_factor * 32767. 
 
-ncstat = nf90_def_var(ofid,'curvature_profile',nf90_short,dimids(1:2),varid,chunksizes=chunks(1:2),deflate_level=1,shuffle=.true.)
+ncstat = nf90_def_var(ofid,'hand',nf90_short,dimids(1:2),varid,chunksizes=chunks(1:2),deflate_level=1,shuffle=.true.)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-ncstat = nf90_put_att(ofid,varid,'long_name','curvature_profile')
+ncstat = nf90_put_att(ofid,varid,'long_name','height above nearest drainage')
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-ncstat = nf90_put_att(ofid,varid,'units','radians_per_100m')
-if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-ncstat = nf90_put_att(ofid,varid,'scale_factor',scale_factor)
-if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-ncstat = nf90_put_att(ofid,varid,'add_offset',add_offset)
-if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-ncstat = nf90_put_att(ofid,varid,'missing_value',missing_i2)
-if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-ncstat = nf90_put_att(ofid,varid,'_FillValue',missing_i2)
-if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-ncstat = nf90_put_att(ofid,varid,'actual_range',[9999.,-9999.])
-if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-! ----
-! curvature_plan (lon,lat)
-
-scale_factor = 0.0002
-add_offset   = 0. 
-
-ncstat = nf90_def_var(ofid,'curvature_plan',nf90_short,dimids(1:2),varid,chunksizes=chunks(1:2),deflate_level=1,shuffle=.true.)
-if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-ncstat = nf90_put_att(ofid,varid,'long_name','curvature_plan')
-if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-ncstat = nf90_put_att(ofid,varid,'units','radians_per_100m')
+ncstat = nf90_put_att(ofid,varid,'units','m')
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 ncstat = nf90_put_att(ofid,varid,'scale_factor',scale_factor)
@@ -303,18 +273,78 @@ ncstat = nf90_put_att(ofid,varid,'actual_range',[9999.,-9999.])
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 ! ----
-! curvature_tangent (lon,lat)
+! profile curvature (lon,lat)
 
-scale_factor = 0.0002
+scale_factor = 0.001
 add_offset   = 0. 
 
-ncstat = nf90_def_var(ofid,'curvature_tangent',nf90_short,dimids(1:2),varid,chunksizes=chunks(1:2),deflate_level=1,shuffle=.true.)
+ncstat = nf90_def_var(ofid,'profc',nf90_short,dimids(1:2),varid,chunksizes=chunks(1:2),deflate_level=1,shuffle=.true.)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-ncstat = nf90_put_att(ofid,varid,'long_name','curvature_tangent')
+ncstat = nf90_put_att(ofid,varid,'long_name','profile curvature')
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
-ncstat = nf90_put_att(ofid,varid,'units','radians_per_100m')
+ncstat = nf90_put_att(ofid,varid,'units','100 rad m-1')
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'scale_factor',scale_factor)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'add_offset',add_offset)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'missing_value',missing_i2)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'_FillValue',missing_i2)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'actual_range',[9999.,-9999.])
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+! ----
+! tangential curvature (lon,lat)
+
+scale_factor = 0.001
+add_offset   = 0. 
+
+ncstat = nf90_def_var(ofid,'tangc',nf90_short,dimids(1:2),varid,chunksizes=chunks(1:2),deflate_level=1,shuffle=.true.)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'long_name','tangential curvature')
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'units','100 rad m-1')
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'scale_factor',scale_factor)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'add_offset',add_offset)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'missing_value',missing_i2)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'_FillValue',missing_i2)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'actual_range',[9999.,-9999.])
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+! ----
+! plan curvature (lon,lat)
+
+scale_factor = 0.001
+add_offset   = 0. 
+
+ncstat = nf90_def_var(ofid,'planc',nf90_short,dimids(1:2),varid,chunksizes=chunks(1:2),deflate_level=1,shuffle=.true.)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'long_name','plan curvature')
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'units','100 rad m-1')
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 ncstat = nf90_put_att(ofid,varid,'scale_factor',scale_factor)

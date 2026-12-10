@@ -18,6 +18,8 @@ implicit none
 
 real(sp), parameter :: minslope = 0.001  ! minimum slope for calculating aspect and CTI: 0.1% or 1/1000 m m-1 after Marthews et al (2015)
 
+real(sp), parameter :: highslope_trigger = 7. ! trigger value of steep slope to write out to logfile (m m-1)
+
 character(100) :: jobfile
 character(200) :: demfile
 character(200) :: outfile
@@ -628,25 +630,22 @@ do j = 1,nblky
           pc = (elev(1) + elev(2) + elev(3) - elev(7) - elev(6) - elev(5)) / (6. * w_dis)
           qc = (elev(7) + elev(8) + elev(1) - elev(5) - elev(4) - elev(3)) / (6. * w_dis)
 
-          ! Formulea for for profile and plan of curvature
-          ! Hengi & Reuter (2009) Geomorphmetry: Concepts, Software and Applications (P.151)
-
-!           if (rc == 0.) then
-!             write(0,*)elev
-!             write(0,*)'pc, rc',rc,tc,sc,pc,qc
-!           end if
+          ! Formulae for for profile, tangential, and plan curvature from
+          ! Olaya Ferrero, V. (2009). Basic Land-Surface Parameters. In T. Hengl & H. I. Reuter (Eds.), 
+          ! Geomorphometry : Concepts, Software, Applications (pp. 141–170). Amsterdam: Elsevier.
+          ! see particularly page 151
             
           if (pc + qc /= 0.) then
 
-          curvature_profile(x0,y0) = -((pc**2) * rc + 2 * pc * qc * rc * sc + (qc**2) * tc) / (((pc**2) + (qc**2)) * ((1. + (pc**2) + (qc**2))**1.5))
-          curvature_plan(x0,y0)    = -((qc**2) * rc - 2 * pc * qc * sc + (pc**2) * tc) / (((1 + (pc**2) + (qc**2))**1.5))
-          curvature_tangent(x0,y0) = -((qc**2) * rc - 2 * pc * qc * sc + (pc**2) * tc) / (((pc**2) + (qc**2)) * ((1. + (pc**2) + (qc**2))**0.5))
-
-          ! Convert to radian per 100m
-
-          curvature_profile(x0,y0) = 100. * curvature_profile(x0,y0)
-          curvature_plan(x0,y0)    = 100. * curvature_plan(x0,y0)
-          curvature_tangent(x0,y0) = 100. * curvature_tangent(x0,y0)
+            curvature_profile(x0,y0) = -((pc**2) * rc + 2 * pc * qc * rc * sc + (qc**2) * tc) / (((pc**2) + (qc**2)) * ((1. + (pc**2) + (qc**2))**1.5)) ! eqn. 2.19
+            curvature_tangent(x0,y0) = -((qc**2) * rc - 2 * pc * qc * sc + (pc**2) * tc) / (((pc**2) + (qc**2)) * (sqrt(1. + (pc**2) + (qc**2))))       ! eqn. 2.20
+            curvature_plan(x0,y0)    = -((qc**2) * rc - 2 * pc * qc * sc + (pc**2) * tc) / (((1 + (pc**2) + (qc**2))**1.5))                             ! eqn. 2.21
+  
+            ! Convert to 100 rad m-1 following convention and Olaya (2009) Figs. 7-8
+  
+            curvature_profile(x0,y0) = 100. * curvature_profile(x0,y0)
+            curvature_tangent(x0,y0) = 100. * curvature_tangent(x0,y0)
+            curvature_plan(x0,y0)    = 100. * curvature_plan(x0,y0)
           
           end if
 
@@ -681,8 +680,8 @@ do j = 1,nblky
             if(slopem == 0.) then
 
               curvature_profile(x0,y0) = missing_sp
-              curvature_plan(x0,y0)    = missing_sp
               curvature_tangent(x0,y0) = missing_sp
+              curvature_plan(x0,y0)    = missing_sp
 
             end if
 
@@ -733,8 +732,8 @@ do j = 1,nblky
           aspect(x0,y0) = Ad8
 
           curvature_profile(x0,y0) = missing_sp
-          curvature_plan(x0,y0)    = missing_sp
           curvature_tangent(x0,y0) = missing_sp
+          curvature_plan(x0,y0)    = missing_sp
 
         end if
 
@@ -742,8 +741,8 @@ do j = 1,nblky
         if (slopem < minslope) then
 
           curvature_profile(x0,y0) = missing_sp
-          curvature_plan(x0,y0)    = missing_sp
           curvature_tangent(x0,y0) = missing_sp
+          curvature_plan(x0,y0)    = missing_sp
 
         end if
 
@@ -756,12 +755,12 @@ do j = 1,nblky
 
         pixlen = 0.5 * (cellsize_ew + cellsize_ns)  ! mean pixel side length
 
-                  if (pixlen == 0.) then
-                    print *, x0, y0
-                    print *, 'dist:', dist
-                    print *, "infinity"
-                    ! stop
-                  end if
+        if (pixlen == 0.) then
+          print *, x0, y0
+          print *, 'dist:', dist
+          print *, "infinity"
+          ! stop
+        end if
 
         lnpixlen = log(pixlen)
 
@@ -841,7 +840,7 @@ do j = 1,nblky
         
         ! note points with very steep slope (m m-1)
 
-        if (slopem > 4.) then
+        if (slopem > highslope_trigger) then
 
           write(99,'(2f15.10,2i8,f9.4,9f7.1)')ll0,x0+srtx-1,y0+srty-1,slopem,dem(x0,y0),elev
 

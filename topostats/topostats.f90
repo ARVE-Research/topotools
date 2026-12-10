@@ -9,7 +9,7 @@ use netcdf
 use coordsmod,     only : index,parsecoords
 use statsmod,      only : median,stdev
 use utilitiesmod,  only : iminloc,cellarea,overprint
-use calcstatsmod,  only : nclasses_slope,nclasses_aspect,nclasses_cti,nclasses_hand,classbin,statvals,calcstats,calcstats_aspect
+use calcstatsmod,  only : nclasses_slope,nclasses_aspect,nclasses_cti,nclasses_hand,classbin,statvals,calcstats !,calcstats_aspect
 use calcfracmod,   only : calcfrac
 use readwritemod,  only : readvar,writevar
 
@@ -422,17 +422,17 @@ do y = 1,nblock_out(2)
 
         if (all(elev_in(p:q,r:s) == missing_sp)) cycle
 
-          if(all(aspect_in(p:q,r:s) == missing_sp)) then
+        call calcstats(area(p:q,r:s),elev_in(p:q,r:s),slope_in(p:q,r:s),aspect_in(p:q,r:s),cti_in(p:q,r:s),hand_in(p:q,r:s),stats(m,n),llim)
 
-            call calcstats(area(p:q,r:s),elev_in(p:q,r:s),slope_in(p:q,r:s),cti_in(p:q,r:s), &
-                          hand_in(p:q,r:s),stats(m,n),llim) ! Avoid floating invalid in std_dev calculation
-            ! Aspect remain as "missing" in this subroutine
-          else
-
-            call calcstats_aspect(area(p:q,r:s),elev_in(p:q,r:s),slope_in(p:q,r:s),&
-                                  aspect_in(p:q,r:s),cti_in(p:q,r:s),hand_in(p:q,r:s),stats(m,n),llim)
-
-          end if
+!         if (all(aspect_in(p:q,r:s) == missing_sp)) then
+!   
+!           ! Avoid floating invalid in std_dev calculation; aspect is set to missing in this subroutine
+! 
+!           call calcstats(area(p:q,r:s),elev_in(p:q,r:s),slope_in(p:q,r:s),cti_in(p:q,r:s),hand_in(p:q,r:s),stats(m,n),llim) 
+! 
+!         else
+! 
+!         end if
 
       end do
     end do
@@ -544,6 +544,9 @@ if (ncstat/=nf90_noerr) call handle_err(ncstat)
 write(0,*)'finished!'
 
 ncstat = nf90_close(sfid)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_close(dfid)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 ncstat = nf90_close(ofid)
