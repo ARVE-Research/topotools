@@ -9,4 +9,4 @@ export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
 module purge
 module load netCDF-Fortran
 
-./calcslope MERIT-Hydro.namelist -180/180/-90/90 30 MERIT-Hydro_30c.nc
+./topostats MERIT-Hydro.namelist -180/180/-90/90 30 MERIT-Hydro_30c.nc

@@ -350,7 +350,7 @@ do y = 1,nblock_out(2)
     stats%cti_std    = missing_sp
     stats%hand_med   = missing_sp
     stats%hand_std   = missing_sp
-    stats%areafrac   = missing_sp
+    stats%landf   = missing_sp
 
     do k = 1,nclasses_slope
       stats%classfrac_slope(k) = missing_sp
@@ -448,7 +448,7 @@ do y = 1,nblock_out(2)
     call writevar(ofid,'hand',stats%hand_med,[a,b])
     call writevar(ofid,'hand_stdev',stats%hand_std,[a,b])
 
-    call writevar(ofid,'areafrac',stats%areafrac,[a,b])
+    call writevar(ofid,'landf',stats%landf,[a,b])
 
     do k = 1, nclasses_slope
       var3d(:,:,k) = stats%classfrac_slope(k)

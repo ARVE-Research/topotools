@@ -34,7 +34,7 @@ type statvals
   real(sp) :: cti_std
   real(sp) :: hand_med
   real(sp) :: hand_std
-  real(sp) :: areafrac
+  real(sp) :: landf
   real(sp), dimension(nclasses_slope)  :: classfrac_slope
   real(sp), dimension(nclasses_aspect) :: classfrac_aspect
   real(sp), dimension(nclasses_cti)    :: classfrac_cti
@@ -77,9 +77,9 @@ real(sp) :: validarea
 integer :: i
 
 ! -------------------------------------------------------------------------------
-! areafrac
+! landf
 
-stats%areafrac = sum(area,mask=elev /= missing) / sum(area)
+stats%landf = sum(area,mask=elev /= missing) / sum(area)
 
 ! -----------
 ! median and stdev for elevation, slope, aspect, cti, hand

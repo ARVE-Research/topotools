@@ -231,9 +231,39 @@ if (ncstat/=nf90_noerr) call handle_err(ncstat)
 ! -------------------------------------------------------------------------------------------------
 ! regular variables
 
+! ice-free land fraction (lon,lat)
+
+scale_factor = 2.e-5
+add_offset   = scale_factor * 32767. 
+
+ncstat = nf90_def_var(ofid,'landf',nf90_short,dimids(1:2),varid,chunksizes=chunks(1:2),deflate_level=1,shuffle=.true.)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'long_name','ice-free land fraction')
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'units','fraction')
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'scale_factor',scale_factor)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'add_offset',add_offset)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'missing_value',missing_i2)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'_FillValue',missing_i2)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_put_att(ofid,varid,'actual_range',[9999.,-9999.])
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+! ----
 ! elevation (lon,lat)
 
-scale_factor = 0.5
+scale_factor = 0.3
 add_offset   = 0.
 
 ncstat = nf90_def_var(ofid,'elev',nf90_short,dimids(1:2),varid,chunksizes=chunks(1:2),deflate_level=1,shuffle=.true.)
@@ -516,36 +546,6 @@ ncstat = nf90_put_att(ofid,varid,'long_name','standard deviation of height above
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 ncstat = nf90_put_att(ofid,varid,'units','m')
-if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-ncstat = nf90_put_att(ofid,varid,'scale_factor',scale_factor)
-if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-ncstat = nf90_put_att(ofid,varid,'add_offset',add_offset)
-if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-ncstat = nf90_put_att(ofid,varid,'missing_value',missing_i2)
-if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-ncstat = nf90_put_att(ofid,varid,'_FillValue',missing_i2)
-if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-ncstat = nf90_put_att(ofid,varid,'actual_range',[9999.,-9999.])
-if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-! ----
-! area fraction (lon,lat)
-
-scale_factor = 2.e-5
-add_offset   = scale_factor * 32767. 
-
-ncstat = nf90_def_var(ofid,'areafrac',nf90_short,dimids(1:2),varid,chunksizes=chunks(1:2),deflate_level=1,shuffle=.true.)
-if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-ncstat = nf90_put_att(ofid,varid,'long_name','fraction of land area')
-if (ncstat/=nf90_noerr) call handle_err(ncstat)
-
-ncstat = nf90_put_att(ofid,varid,'units','fraction')
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 ncstat = nf90_put_att(ofid,varid,'scale_factor',scale_factor)
