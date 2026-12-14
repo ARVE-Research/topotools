@@ -211,8 +211,11 @@ else if (vartype == nf90_short) then
     ovar = missing_i2
   end where
   
-  actual_range(1) = min(actual_range(1),minval(ovar * scale_factor + add_offset,mask=ovar /= missing_i2))
-  actual_range(2) = max(actual_range(2),maxval(ovar * scale_factor + add_offset,mask=ovar /= missing_i2))
+  actual_range(1) = min(actual_range(1),minval(ivar,mask=ivar /= missing_sp))
+  actual_range(2) = max(actual_range(2),maxval(ivar,mask=ivar /= missing_sp))
+
+!   actual_range(1) = min(actual_range(1),minval(ovar * scale_factor + add_offset,mask=ovar /= missing_i2))
+!   actual_range(2) = max(actual_range(2),maxval(ovar * scale_factor + add_offset,mask=ovar /= missing_i2))
   
   ! ---
   
@@ -311,8 +314,11 @@ elsewhere
   ovar = missing_i2
 end where
 
-actual_range(1) = min(actual_range(1),minval(ovar * scale_factor + add_offset,mask=ovar /= missing_i2))
-actual_range(2) = max(actual_range(2),maxval(ovar * scale_factor + add_offset,mask=ovar /= missing_i2))
+actual_range(1) = min(actual_range(1),minval(ivar,mask=ivar /= missing_sp))
+actual_range(2) = max(actual_range(2),maxval(ivar,mask=ivar /= missing_sp))
+
+! actual_range(1) = min(actual_range(1),minval(ovar * scale_factor + add_offset,mask=ovar /= missing_i2))
+! actual_range(2) = max(actual_range(2),maxval(ovar * scale_factor + add_offset,mask=ovar /= missing_i2))
 
 ! ---
 
@@ -323,6 +329,41 @@ ncstat = nf90_put_att(ofid,varid,'actual_range',actual_range)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 end subroutine writevar3d
+
+! -------------------------------------------------------------------------------------------------
+
+subroutine fixrange(ofid,varname,llim,ulim)
+
+use parametersmod, only : sp
+use netcdf
+use netcdfmod,     only : ncstat,handle_err
+
+implicit none
+
+integer,            intent(in) :: ofid
+character(*),       intent(in) :: varname
+real(sp), optional, intent(in) :: llim
+real(sp), optional, intent(in) :: ulim
+
+integer :: varid
+real(sp), dimension(2) :: actual_range
+
+! ---
+
+ncstat = nf90_inq_varid(ofid,varname,varid)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+ncstat = nf90_get_att(ofid,varid,'actual_range',actual_range)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+if (present(llim)) actual_range(1) = max(llim,actual_range(1))
+
+if (present(ulim)) actual_range(2) = min(ulim,actual_range(2))
+
+ncstat = nf90_put_att(ofid,varid,'actual_range',actual_range)
+if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+end subroutine fixrange
 
 ! -------------------------------------------------------------------------------------------------
 

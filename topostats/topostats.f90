@@ -3,7 +3,7 @@ program topostats
 ! compile with Makefile
 ! ./topostats jobfile.namelist 100/120/10/30 60 30 test.nc
 
-use parametersmod, only : i1,i2,i4,sp,dp,missing_sp
+use parametersmod, only : i1,i2,i4,sp,dp,missing_sp,pi => pi_sp
 use netcdfmod,     only : ncstat,handle_err,genoutfile
 use netcdf
 use coordsmod,     only : index,parsecoords
@@ -11,7 +11,7 @@ use statsmod,      only : median,stdev
 use utilitiesmod,  only : iminloc,cellarea,overprint
 use calcstatsmod,  only : nclasses_slope,nclasses_aspect,nclasses_cti,nclasses_hand,classbin,statvals,calcstats !,calcstats_aspect
 use calcfracmod,   only : calcfrac
-use readwritemod,  only : readvar,writevar
+use readwritemod,  only : readvar,writevar,fixrange
 
 implicit none
 
@@ -433,6 +433,8 @@ do y = 1,nblock_out(2)
     ! ---
     ! write the output chunk
 
+    call writevar(ofid,'landf',stats%landf,[a,b])
+
     call writevar(ofid,'elev',stats%elev_med,[a,b])
     call writevar(ofid,'elev_stdev',stats%elev_std,[a,b])
 
@@ -447,8 +449,6 @@ do y = 1,nblock_out(2)
 
     call writevar(ofid,'hand',stats%hand_med,[a,b])
     call writevar(ofid,'hand_stdev',stats%hand_std,[a,b])
-
-    call writevar(ofid,'landf',stats%landf,[a,b])
 
     do k = 1, nclasses_slope
       var3d(:,:,k) = stats%classfrac_slope(k)
@@ -527,6 +527,23 @@ if (ncstat/=nf90_noerr) call handle_err(ncstat)
 
 ncstat = nf90_put_var(ofid,varid,llim%hand_bin)
 if (ncstat/=nf90_noerr) call handle_err(ncstat)
+
+! ---
+
+call fixrange(ofid,'landf',llim = 0.,ulim = 1.)
+call fixrange(ofid,'elev_stdev',llim = 0.)
+call fixrange(ofid,'slope',llim = 0.,ulim = pi/2.)
+call fixrange(ofid,'slope_stdev',llim = 0.,ulim = pi/2.)
+call fixrange(ofid,'aspect',llim = 0.,ulim = 360.)
+call fixrange(ofid,'aspect_stdev',llim = 0.,ulim = 360.)
+call fixrange(ofid,'cti',llim = 0.)
+call fixrange(ofid,'cti_stdev',llim = 0.)
+call fixrange(ofid,'hand',llim = 0.)
+call fixrange(ofid,'hand_stdev',llim = 0.)
+call fixrange(ofid,'slope_classfrac',llim = 0.,ulim = 1.)
+call fixrange(ofid,'aspect_classfrac',llim = 0.,ulim = 1.)
+call fixrange(ofid,'cti_classfrac',llim = 0.,ulim = 1.)
+call fixrange(ofid,'hand_classfrac',llim = 0.,ulim = 1.)
 
 ! ---
 ! close
