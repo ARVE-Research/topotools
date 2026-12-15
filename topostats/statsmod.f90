@@ -2,6 +2,11 @@ module statsmod
 
 implicit none
 
+public :: median
+public :: stdev
+public :: circle_mean
+public :: circle_stdev
+
 ! module to calculate median and standard deviation of an input vector
 
 ! ----------------------------------------------------------------------------------------
